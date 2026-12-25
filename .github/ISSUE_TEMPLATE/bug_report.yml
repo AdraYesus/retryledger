@@ -1,0 +1,87 @@
+name: Bug report
+description: Report a reproducible non-security defect.
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        RetryLedger is currently in pre-alpha development.
+        Do not include credentials, customer data, or confidential information.
+        Security vulnerabilities must be reported privately.
+        Review SECURITY.md before submitting sensitive reports.
+
+  - type: checkboxes
+    id: preliminary-checks
+    attributes:
+      label: Preliminary checks
+      options:
+        - label: I have checked for existing related issues.
+          required: true
+        - label: This report contains no confidential or security-sensitive information.
+          required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Problem description
+      description: Describe the defect and its operational impact.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction steps
+      description: Provide minimal steps using synthetic data.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: observed
+    attributes:
+      label: Observed behavior
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: RetryLedger version or commit
+      placeholder: "Example: 0.1.0.dev0 or commit SHA"
+    validations:
+      required: true
+
+  - type: input
+    id: python
+    attributes:
+      label: Python version
+      placeholder: "Example: 3.14.11"
+    validations:
+      required: true
+
+  - type: input
+    id: operating-system
+    attributes:
+      label: Operating system
+      placeholder: "Example: Windows 11 x64"
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Sanitized evidence
+      description: Include relevant sanitized logs or error messages.
+      render: text
+
+  - type: textarea
+    id: additional-context
+    attributes:
+      label: Additional context

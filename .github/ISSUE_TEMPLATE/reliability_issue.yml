@@ -1,0 +1,119 @@
+name: Reliability issue
+description: Report a non-security-sensitive correctness or recovery problem.
+title: "[Reliability]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form only for non-security-sensitive reliability problems.
+        Issues involving unauthorized actions, exploitable duplicate writes,
+        credential exposure, or other security risks must be reported privately.
+        Review SECURITY.md before submitting.
+        Use synthetic data and sanitized evidence only.
+
+  - type: checkboxes
+    id: preliminary-checks
+    attributes:
+      label: Preliminary checks
+      options:
+        - label: This issue is not a security vulnerability.
+          required: true
+        - label: This report contains no confidential information.
+          required: true
+        - label: I have reviewed existing related issues.
+          required: true
+
+  - type: textarea
+    id: scenario
+    attributes:
+      label: Reliability scenario
+      description: Describe the operation and relevant failure conditions.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: Reliability category
+      options:
+        - Operation identity
+        - Lifecycle transition
+        - Outcome classification
+        - Retry authorization
+        - Reconciliation
+        - Persistence
+        - Concurrency and ownership
+        - Crash recovery
+        - Scheduling
+        - Audit integrity
+        - Other or uncertain
+    validations:
+      required: true
+
+  - type: dropdown
+    id: external-outcome
+    attributes:
+      label: External operation outcome
+      options:
+        - Verified success
+        - Verified failure or nonexecution
+        - Unknown or ambiguous
+        - Not applicable
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Available outcome evidence
+      description: Distinguish verified facts from assumptions.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected safe behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: observed
+    attributes:
+      label: Observed behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction steps
+      description: Use isolated resources and synthetic records.
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: RetryLedger version or commit
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment and provider context
+      description: Include relevant Python, OS, storage, and mock provider details.
+    validations:
+      required: true
+
+  - type: textarea
+    id: requirements
+    attributes:
+      label: Affected invariants or requirements
+      description: Reference architecture or acceptance identifiers if known.
+
+  - type: textarea
+    id: additional-context
+    attributes:
+      label: Additional sanitized context

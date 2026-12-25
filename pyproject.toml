@@ -1,0 +1,151 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "retryledger"
+version = "0.1.0.dev0"
+description = "A durable Python SDK for safe API retries, operation tracking, and evidence-driven reconciliation."
+readme = "README.md"
+requires-python = ">=3.12,<3.15"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [
+    { name = "Adrael Daniel Girma" },
+]
+keywords = [
+    "retry",
+    "idempotency",
+    "reconciliation",
+    "reliability",
+    "api",
+    "sqlite",
+]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Operating System :: OS Independent",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+dependencies = [
+    "httpx>=0.28.1,<1",
+    "pydantic>=2.12,<3",
+]
+
+[project.optional-dependencies]
+cli = [
+    "typer>=0.15,<1",
+]
+
+[project.urls]
+Homepage = "https://github.com/AdraYesus/retryledger"
+Repository = "https://github.com/AdraYesus/retryledger"
+Issues = "https://github.com/AdraYesus/retryledger/issues"
+
+[dependency-groups]
+dev = [
+    "hatchling>=1.27,<2",
+    "ruff>=0.11,<1",
+    "mypy>=1.15,<3",
+    "pytest>=8.3,<10",
+    "pytest-cov>=6,<8",
+    "hypothesis>=6.130,<7",
+    "respx>=0.22,<1",
+]
+security = [
+    "pip-audit>=2.8,<3",
+]
+docs = [
+    "mkdocs>=1.6,<2",
+]
+release = [
+    "twine>=6,<8",
+]
+
+[tool.uv]
+default-groups = ["dev"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/retryledger"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src",
+    "/tests",
+    "/docs",
+    "/examples",
+    "/benchmarks",
+    "/pyproject.toml",
+    "/README.md",
+    "/LICENSE", "/NOTICE",
+    "/CHANGELOG.md",
+    "/CONTRIBUTING.md",
+    "/SECURITY.md",
+    "/AGENTS.md",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E",
+    "F",
+    "I",
+    "B",
+    "UP",
+    "SIM",
+    "RUF",
+]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "lf"
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unused_configs = true
+show_error_codes = true
+files = ["src/retryledger"]
+
+[tool.pytest.ini_options]
+minversion = "8.3"
+testpaths = ["tests"]
+addopts = [
+    "--strict-config",
+    "--strict-markers",
+    "-ra",
+]
+markers = [
+    "unit: isolated unit tests",
+    "integration: component integration tests",
+    "contract: adapter contract tests",
+    "property: property-based tests",
+    "concurrency: concurrent operation tests",
+    "failure_injection: controlled failure tests",
+    "security: security acceptance tests",
+    "regression: regression tests",
+    "e2e: end-to-end tests",
+    "compatibility: platform and version compatibility tests",
+    "live: explicitly authorized external service tests",
+]
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+branch = true
+source = ["retryledger"]
+relative_files = true
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+skip_covered = false
+precision = 2

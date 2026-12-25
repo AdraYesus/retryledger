@@ -1,0 +1,40 @@
+site_name: RetryLedger
+site_description: Durable operation tracking, safe API retries, and evidence-driven reconciliation.
+site_author: Adrael Daniel Girma
+
+repo_name: AdraYesus/retryledger
+repo_url: https://github.com/AdraYesus/retryledger
+
+docs_dir: docs
+site_dir: site
+strict: true
+use_directory_urls: true
+
+theme:
+  name: mkdocs
+
+plugins:
+  - search
+
+markdown_extensions:
+  - admonition
+  - fenced_code
+  - tables
+  - toc:
+      permalink: true
+
+nav:
+  - Home: index.md
+  - Architecture:
+      - System Architecture: architecture/OSS-SAF-001_System_Architecture.md
+      - Technology Stack: architecture/OSS-SAF-002_Technology_Stack.md
+      - Domain Model: architecture/OSS-SAF-003_Domain_Model.md
+      - Security and Reliability: architecture/OSS-SAF-004_Security_and_Reliability.md
+      - Testing and Release: architecture/OSS-SAF-005_Testing_and_Release.md
+  - Engineering Decisions:
+      - Decision Register: decisions/decision-register.md
+  - Quality Assurance:
+      - Requirements Traceability: quality/requirements-traceability.md
+  - Development:
+      - Engineering Build Protocol: development/build-protocol.md
+  - Roadmap: roadmap.md

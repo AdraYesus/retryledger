@@ -1,0 +1,82 @@
+name: Feature request
+description: Propose a capability or engineering improvement.
+title: "[Feature]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the problem before proposing a solution.
+        Review the architecture and contribution guidelines.
+        Do not include confidential or security-sensitive information.
+
+  - type: checkboxes
+    id: preliminary-checks
+    attributes:
+      label: Preliminary checks
+      options:
+        - label: I have reviewed existing related issues.
+          required: true
+        - label: This proposal contains no confidential information.
+          required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or unmet need
+      description: Explain the underlying problem.
+    validations:
+      required: true
+
+  - type: textarea
+    id: use-case
+    attributes:
+      label: Use case
+      description: Describe who benefits and under what circumstances.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposed-capability
+    attributes:
+      label: Proposed capability
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: Primary affected component
+      options:
+        - Public SDK
+        - Domain model
+        - Application coordination
+        - Storage
+        - Execution
+        - Reconciliation
+        - Recovery
+        - Provider adapters
+        - CLI
+        - Documentation
+        - Developer tooling
+        - Other or uncertain
+    validations:
+      required: true
+
+  - type: textarea
+    id: architecture-impact
+    attributes:
+      label: Architecture and reliability implications
+      description: Identify affected contracts, invariants, or decisions if known.
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Proposed acceptance criteria
+      description: Describe how successful implementation could be verified.
+    validations:
+      required: true
