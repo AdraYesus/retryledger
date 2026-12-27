@@ -11,24 +11,78 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
         python: ["3.12", "3.13", "3.14"]
+        include:
+          - python: "3.12"
+            patch: "3.12.16"
+          - python: "3.13"
+            patch: "3.13.18"
+          - python: "3.14"
+            patch: "3.14.11"
     runs-on: ${{ matrix.os }}
     timeout-minutes: 35
     env:
-      UV_PYTHON: ${{ matrix.python }}
+      UV_PYTHON: ${{ matrix.patch }}
+      UV_MANAGED_PYTHON: "1"
       UV_PYTHON_DOWNLOADS: never
       PYTHONDONTWRITEBYTECODE: "1"
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
           persist-credentials: false
-      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405
-        with:
-          python-version: ${{ matrix.python }}
       - uses: astral-sh/setup-uv@61cb8a9741eeb8a550a1b8544337180c0fc8476b
         with:
           version: "0.13.15"
           enable-cache: false
+      - name: Install the pinned managed CPython
+        env:
+          UV_PYTHON_DOWNLOADS: manual
+        run: uv python install --no-bin --no-registry "${{ matrix.patch }}"
       - run: uv sync --locked --all-groups --all-extras --no-install-project
+      - name: Verify managed Python and linked SQLite before testing
+        shell: bash
+        env:
+          PYTHONPATH: src
+          EXPECTED_MINOR: ${{ matrix.python }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          uv run --locked --no-sync python -u - <<'PYTHON'
+          import hashlib
+          import os
+          import platform
+          import sqlite3
+          import subprocess
+          import sys
+          from contextlib import closing
+          from pathlib import Path
+
+          from retryledger.infrastructure.storage._database import _require_wal_fix
+
+          def output(*args):
+              return subprocess.check_output(args, text=True).strip()
+
+          revision = output("git", "rev-parse", "HEAD")
+          print("Checked out", revision, "tree", output("git", "rev-parse", "HEAD^{tree}"))
+          print("PR head", os.environ.get("PR_HEAD") or "manual dispatch")
+          print("uv.lock SHA-256", hashlib.sha256(Path("uv.lock").read_bytes()).hexdigest())
+          print(platform.platform(), platform.python_implementation(), platform.python_version())
+          print("Interpreter", sys.executable, "base", sys.base_prefix)
+          if revision != os.environ["GITHUB_SHA"]:
+              raise SystemExit("Unexpected checked-out revision")
+          managed = Path(output("uv", "python", "dir")).resolve()
+          if sys.prefix == sys.base_prefix or not Path(sys.base_prefix).resolve().is_relative_to(managed):
+              raise SystemExit("Expected a virtual environment backed by uv-managed Python")
+          if (sys.implementation.name != "cpython"
+                  or platform.python_version() != os.environ["UV_PYTHON"]
+                  or f"{sys.version_info.major}.{sys.version_info.minor}" != os.environ["EXPECTED_MINOR"]):
+              raise SystemExit("Python does not match the matrix")
+          with closing(sqlite3.connect(":memory:")) as db:
+              version, source = db.execute("SELECT sqlite_version(), sqlite_source_id()").fetchone()
+          print("SQLite", version, "threadsafety", sqlite3.threadsafety, "source", source)
+          if version != sqlite3.sqlite_version or not source or sqlite3.threadsafety != 3:
+              raise SystemExit("Unexpected SQLite runtime identity or threading mode")
+          _require_wal_fix()
+          print("PASS SQLite WAL runtime policy")
+          PYTHON
       - run: uv run --locked --no-sync ruff check src tests examples benchmarks
       - run: uv run --locked --no-sync ruff format --check src tests examples benchmarks
       - run: uv run --locked --no-sync mypy --strict src/retryledger
