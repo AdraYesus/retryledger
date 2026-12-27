@@ -110,6 +110,15 @@ def _verify(db: sqlite3.Connection) -> tuple[str, bool]:
     return identity.hex, bool(meta[1])
 
 
+def _require_wal_fix() -> None:
+    """Reject unqualified SQLite releases before touching a ledger file."""
+    version = sqlite3.sqlite_version_info
+    if version < (3, 51, 3) and version not in ((3, 44, 6), (3, 50, 7)):
+        raise StorageUnavailable(
+            "SQLite WAL-reset fix required. Use SQLite 3.51.3+ or backport 3.44.6 or 3.50.7."
+        )
+
+
 class Database:
     """The host supplies a trusted local directory. Opening never creates a missing file."""
 
@@ -123,6 +132,7 @@ class Database:
             or path.as_posix().startswith("//")
         ):
             raise ValidationError("Expected a local file path")
+        _require_wal_fix()
         self._timeout = timeout_ms
         self._identity: str | None = None
         try:

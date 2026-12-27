@@ -24,7 +24,7 @@ for public releases.
 - Added NOTICE to the intended distribution license metadata.
 
 Remote enforcement, vulnerability reporting activation,
-software acceptance tests, and release validation remain pending.
+final acceptance review, and release validation remain pending.
 
 ### Added
 
@@ -51,15 +51,17 @@ software acceptance tests, and release validation remain pending.
 - Preliminary Ruff and Mypy checks completed against
   the initial empty package structure.
 
+### Implemented on local feature branches
+
+- Scoped identities, immutable operation history and bounded retries.
+- Durable SQLite ledger, fenced claims and recovery after lost responses.
+- Generic HTTP receipts and HubSpot contact lookups with mock providers.
+- Synchronous client, guarded cancellation, inspection commands and offline examples.
+
 ### Pending
 
-- Repository governance completion.
-- Dependency vulnerability and secret scanning.
-- Domain and application implementation.
-- Durable persistence and provider adapters.
-- Functional, concurrency and failure-injection testing.
-- Cross-platform and supported Python version validation.
-- Distribution build and installation validation.
+- Release qualification, dependency and secret audits, compatibility and distribution evidence.
+- Runtime SQLite review, concurrency latency and explicit maintainer approval.
 
 No public software release has been published.
 

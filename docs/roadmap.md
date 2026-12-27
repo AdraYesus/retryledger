@@ -1,14 +1,14 @@
 # Roadmap
 
-Phase 07 approved; Phase 08 initialization active; Phase 09 development/QA; Phase 10 qualified public release; Phase 11 sponsorship reassessment. Public repository is not a production release.
+Seven implementation stages have local acceptance records. The release decision is open.
 
-- BUILD-001: Engineering foundation — pending
-- BUILD-002: Core domain — pending
-- BUILD-003: Persistent ledger — pending
-- BUILD-004: Execution engine — pending
-- BUILD-005: Reconciliation and recovery — pending
-- BUILD-006: Provider adapters — pending
-- BUILD-007: Developer tooling — pending
-- BUILD-008: Release qualification — pending
+- BUILD-001: Engineering foundation — local checkpoint accepted
+- BUILD-002: Core domain — local checkpoint accepted
+- BUILD-003: Persistent ledger — local checkpoint accepted
+- BUILD-004: Execution engine — local checkpoint accepted
+- BUILD-005: Reconciliation and recovery — local checkpoint accepted
+- BUILD-006: Provider adapters — local checkpoint accepted
+- BUILD-007: Developer tooling — local checkpoint accepted
+- BUILD-008: Release qualification — in qualification
 
-Conditional target Jan 6, 2027 release decision; no deadline override. Future optional PostgreSQL, async, distributed coordination, additional providers. No sponsorship guarantee.
+Publishing, signing a release tag and verifying the public package are separate steps.

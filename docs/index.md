@@ -87,8 +87,7 @@ idempotency guarantees must be evaluated explicitly.
 - [Security policy](https://github.com/AdraYesus/retryledger/blob/main/SECURITY.md)
 - [Issue tracker](https://github.com/AdraYesus/retryledger/issues)
 
-Repository resources will become available after the
-initial foundation is published.
+See the [SDK guide](guides/developer-tools.md) and [release checks](quality/qualification.md).
 
 ## License
 

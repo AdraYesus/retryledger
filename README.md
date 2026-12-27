@@ -9,10 +9,33 @@ and evidence-driven reconciliation.
 ![Status: Pre-alpha](https://img.shields.io/badge/status-pre--alpha-lightgrey.svg)
 ![Python target: 3.12-3.14](https://img.shields.io/badge/python%20target-3.12--3.14-blue.svg)
 
-> **Development status:** RetryLedger is currently in pre-alpha
-> development. The repository contains architecture documentation
-> and engineering foundations. The SDK is not yet implemented
-> or ready for production use.
+> **Pre-alpha** · Release qualification is in progress. Use disposable data.
+> This checkout includes a synchronous Python SDK, SQLite ledger and offline demos.
+
+The ledger requires SQLite 3.51.3 or newer, or the documented 3.44.6 or 3.50.7
+backport of the [WAL-reset fix](https://sqlite.org/wal.html#walresetbug).
+Check the application interpreter with
+`python -c "import sqlite3; print(sqlite3.sqlite_version)"`.
+An unrecognized older build raises `StorageUnavailable` before the ledger opens.
+Verify the linked runtime again when changing interpreters or deployments.
+
+## Try a lost response
+
+From the repository root with uv and Python 3.12–3.14 installed, run
+
+```sh
+uv run --locked python -m retryledger demo
+uv run --locked python examples/offline_submission.py
+```
+
+The first command simulates one contact creation. The acknowledgement is lost.
+RetryLedger records UNKNOWN, reopens the ledger and confirms the effect by lookup.
+Submitting the same key again leaves the write count at one. The second command
+shows a generic HTTP receipt. Both examples run on temporary files without credentials.
+
+See the [developer guide](docs/guides/developer-tools.md) for scoped clients,
+history, configuration and explicit retry dispatch. Review the
+[qualification limits](docs/quality/qualification.md) before testing a workload.
 
 ## The problem
 
@@ -36,9 +59,9 @@ A failed request is not necessarily a failed operation.
 
 ## The approach
 
-RetryLedger is being designed to persist operation intent,
-track execution attempts, classify uncertain outcomes, and
-reconcile external evidence before authorizing another attempt.
+RetryLedger persists operation intent,
+tracks execution attempts, classifies uncertain outcomes, and
+reconciles external evidence before authorizing another attempt.
 
 The objective is to make retry decisions explicit, durable,
 traceable, and dependent on available evidence.
@@ -60,10 +83,9 @@ flowchart TD
     K -->|Invalid| H
 ```
 
-This diagram represents the intended architecture rather than
-currently implemented behavior.
+The host schedules recovery and explicitly dispatches eligible writes.
 
-## Planned capabilities
+## Current capabilities
 
 - Durable operation registration and execution history.
 - Scoped operation identity and immutable intent fingerprints.
@@ -93,7 +115,7 @@ a modular ports-and-adapters architecture.
 | Infrastructure | HTTP transport, storage and provider implementations |
 | CLI | Optional inspection and operational tooling |
 
-SQLite is the initial planned persistence backend. PostgreSQL
+SQLite is the initial persistence backend. PostgreSQL
 support is deferred until the core storage contract and
 reliability behavior have been validated.
 
@@ -115,17 +137,13 @@ prevent every possible external side effect.
 An unresolved operation must remain explicitly unresolved
 when available evidence cannot establish its outcome.
 
-## Intended integrations
+## Provider boundaries
 
-The initial provider strategy includes:
-
-- A generic HTTP adapter with explicit reconciliation behavior.
-- A HubSpot adapter for selected CRM operations.
-
-These integrations are planned and are not currently available.
-
-Additional providers may be introduced after the underlying
-contracts and initial adapters have been validated.
+- Generic HTTPS POST requires a correlated completion receipt. An uncertain
+  outcome needs review because there is no general-purpose provider lookup.
+- HubSpot contact creation and reconciliation require an account-bound token,
+  a verified unique operation property and a fingerprint property.
+  The contract suite uses simulated contacts. Live portal verification remains open.
 
 ## Technology
 
@@ -145,44 +163,17 @@ contracts and initial adapters have been validated.
 The initial development environment uses Python 3.14.11
 on Windows. Cross-platform compatibility remains unverified.
 
-## Development status
-
-| Milestone | Status |
-| --- | --- |
-| System architecture | Documented |
-| Repository initialization | In progress |
-| Domain implementation | Planned |
-| Durable storage | Planned |
-| Execution engine | Planned |
-| Reconciliation engine | Planned |
-| Provider adapters | Planned |
-| Functional and reliability validation | Planned |
-| Public package release | Not released |
-
-The current development version is `0.1.0.dev0`.
-
-RetryLedger has not been published as an installable public
-package. Installation and usage examples will be provided
-when the relevant functionality has been implemented and
-validated.
-
-## Development setup
-
-The development toolchain uses Git, Python and uv.
-
-For an authorized checkout of the repository, dependencies
-can be installed from the committed lockfile once the
-repository foundation has been published:
+## Development checks
 
 ```sh
-uv sync --locked --all-groups --all-extras --no-install-project
+uv sync --locked --all-groups --all-extras
+uv run --locked --no-sync ruff check src tests examples benchmarks
+uv run --locked --no-sync mypy --strict src/retryledger
+uv run --locked --no-sync pytest tests -o pythonpath=src --cov=retryledger --cov-branch --cov-fail-under=95
 ```
 
-This command installs the development dependencies without
-installing RetryLedger itself.
-
-Package installation and functional test instructions will
-be added as implementation progresses.
+The development version is `0.1.0.dev0`. Distribution and release checks are
+tracked separately from feature completion.
 
 ## Engineering documentation
 
@@ -207,9 +198,7 @@ RetryLedger is intended to be developed openly, with
 particular attention to reliability, correctness,
 reproducibility and transparent engineering decisions.
 
-Contribution guidelines and security reporting procedures
-are being established before the initial implementation
-is published.
+See the [contribution guide](CONTRIBUTING.md) and [security policy](SECURITY.md).
 
 ## Maintainer
 

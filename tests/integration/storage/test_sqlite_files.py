@@ -149,3 +149,56 @@ class FileTests(TestCase):
                 ledger.register(registration())
             blocker.execute("ROLLBACK")
         self.assertTrue(ledger.register(registration()).created)
+
+
+class WalRuntimeTests(TestCase):
+    def test_runtime_boundaries(self) -> None:
+        from unittest.mock import patch
+
+        from retryledger.infrastructure.storage._database import _require_wal_fix
+
+        for version in ((3, 44, 5), (3, 50, 4), (3, 50, 6), (3, 51, 0), (3, 51, 2)):
+            with (
+                patch.object(sqlite3, "sqlite_version_info", version),
+                self.assertRaisesRegex(StorageUnavailable, "WAL-reset"),
+            ):
+                _require_wal_fix()
+        for version in ((3, 44, 6), (3, 50, 7), (3, 51, 3), (3, 55, 0)):
+            with patch.object(sqlite3, "sqlite_version_info", version):
+                _require_wal_fix()
+
+    def test_rejected_runtime_never_opens_or_creates(self) -> None:
+        from unittest.mock import patch
+
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "blocked.db"
+            with (
+                patch.object(sqlite3, "sqlite_version_info", (3, 50, 4)),
+                patch.object(sqlite3, "connect") as connect,
+            ):
+                with self.assertRaisesRegex(StorageUnavailable, "WAL-reset"):
+                    SQLiteLedger(path, create=True)
+                self.assertEqual(list(Path(folder).iterdir()), [])
+                path.write_bytes(b"unchanged")
+                with self.assertRaisesRegex(StorageUnavailable, "WAL-reset"):
+                    SQLiteLedger(path)
+                self.assertEqual(path.read_bytes(), b"unchanged")
+                connect.assert_not_called()
+
+    def test_checkpoint_and_reopen_after_registration(self) -> None:
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "checkpoint.db"
+            ledger = SQLiteLedger(path, create=True)
+            op = registration()
+            with closing(sqlite3.connect(path, autocommit=True)) as other:
+                other.execute("PRAGMA synchronous=FULL")
+                self.assertTrue(ledger.register(op).created)
+                result = other.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()
+                self.assertEqual(result, (0, 0, 0))
+            reopened = SQLiteLedger(path)
+            self.assertFalse(reopened.register(op).created)
+            with reopened._db.transaction(write=False) as db:
+                self.assertEqual(db.execute("PRAGMA integrity_check").fetchall(), [("ok",)])
+                self.assertEqual(db.execute("PRAGMA foreign_key_check").fetchall(), [])
+                self.assertEqual(db.execute("PRAGMA synchronous").fetchone(), (2,))
+                self.assertEqual(db.execute("PRAGMA journal_mode").fetchone(), ("wal",))

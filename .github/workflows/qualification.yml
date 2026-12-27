@@ -1,0 +1,44 @@
+name: Release qualification
+on:
+  workflow_dispatch:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.12", "3.13", "3.14"]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    env:
+      UV_PYTHON: ${{ matrix.python }}
+      UV_PYTHON_DOWNLOADS: never
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: astral-sh/setup-uv@61cb8a9741eeb8a550a1b8544337180c0fc8476b
+        with:
+          version: "0.13.15"
+          enable-cache: false
+      - run: uv sync --locked --all-groups --all-extras --no-install-project
+      - run: uv run --locked --no-sync ruff check src tests examples benchmarks
+      - run: uv run --locked --no-sync ruff format --check src tests examples benchmarks
+      - run: uv run --locked --no-sync mypy --strict src/retryledger
+      - run: uv run --locked --no-sync pytest tests -o pythonpath=src --cov=retryledger --cov-branch --cov-report=term-missing --cov-fail-under=95
+      - run: uv run --locked --no-sync mkdocs build --strict
+      - run: uv run --locked --no-sync python -m retryledger demo
+        env:
+          PYTHONPATH: src
+      - run: uv run --locked --no-sync python -m retryledger --typer demo
+        env:
+          PYTHONPATH: src
+      - run: uv run --locked --no-sync python -m hatchling build
+      - run: uv run --locked --no-sync python -m twine check --strict "dist/*"
