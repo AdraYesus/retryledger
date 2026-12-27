@@ -17,6 +17,10 @@ backport of the [WAL-reset fix](https://sqlite.org/wal.html#walresetbug).
 Check the application interpreter with
 `python -c "import sqlite3; print(sqlite3.sqlite_version)"`.
 An unrecognized older build raises `StorageUnavailable` before the ledger opens.
+
+Keep the ledger and its `.rlguard` file together. Stop all older writers before upgrading.
+Existing ledgers without a guard start with writes blocked.
+See [storage recovery](docs/guides/developer-tools.md#storage-recovery) before use.
 Verify the linked runtime again when changing interpreters or deployments.
 
 ## Try a lost response

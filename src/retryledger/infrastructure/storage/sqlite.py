@@ -301,3 +301,17 @@ class SQLiteLedger(Ledger):
     def suspend(self) -> None:
         """Persistent write suspension. There is no automatic unlock."""
         self._db.suspend()
+
+    def storage_incident(self) -> str | None:
+        """Get the current guard incident ID under the writer lock."""
+        return self._db.guard.incident()
+
+    def prepare_guard(self) -> None:
+        """Offline provisioning for a verified v1 ledger without a guard. Leaves it blocked."""
+        self._db.guard.create(ready=False)
+
+    def resume_after_storage_check(self, incident: str) -> None:
+        """Host-only, after quiescence and capacity review. Never lifts manual suspension."""
+        with self._db.recover(incident) as db:
+            for (oid,) in db.execute("SELECT operation_id FROM operations"):
+                _read(db, oid)

@@ -109,3 +109,55 @@ a missing optional frontend. Keep secrets out of command arguments.
 Use disposable files until the SQLite WAL-reset fix has been verified for your runtime.
 Restores require write suspension and a separate host assessment before any dispatch.
 The examples do not provision HubSpot properties or verify live portal permissions.
+
+## Storage recovery
+
+A new ledger creates a 65-byte `.rlguard` companion in the same trusted directory.
+Use a single local path and one upgraded SDK version for every process. Keep it private.
+Do not use aliases, hard links, network shares, independent copies, older SDK writers or
+direct SQL writers. Those can bypass the guard. Never delete or replace an active guard.
+
+Every write, including the check before dispatch or lookup, takes an exclusive OS lock
+on this file. The writer records a fresh incident ID and flushes it to disk before opening
+the SQLite transaction. Other writers wait up to the configured guard timeout. SQLite
+has its own busy timeout. No lock spans a provider request. A successful write or ordinary
+rejection clears the guard. An interrupted writer, SQLITE_FULL or SQLITE_IOERR during a
+guarded operation leaves the guard armed. A crash after commit can therefore require review
+even if the database is consistent. Read-only inspection remains available when SQLite
+itself can read the ledger. The CLI can report suspension while a writer is active.
+
+### Host procedure
+
+1. Stop workers and isolate the ledger. Account for requests already in flight. Preserve
+   the database, WAL and companion files. Inspect storage health, restore capacity and
+   take a consistent backup. Do not infer external failure from a local error.
+2. Use a trusted maintenance process running the same code. For an existing v1 ledger
+   with no companion, confirm its provenance and history offline before calling
+   `ledger.prepare_guard()` once. This creates a blocked guard. If the guard is damaged,
+   mismatched or unexpectedly absent, quarantine the files and investigate first.
+3. Record the incident ID and recovery decision in the host audit log. A host-authorized
+   operator must approve the exact incident. The ID is a concurrency check, not a credential.
+4. With all workers still stopped, use the reviewed ID. The adapter rechecks identity,
+   schema, manual suspension, SQLite integrity, foreign keys and each operation snapshot.
+   It exercises a FULL commit before clearing the guard. It never lifts a manual
+   `suspend()`, changes an operation or calls a provider.
+
+```python
+from pathlib import Path
+from retryledger.infrastructure.storage.sqlite import SQLiteLedger
+
+ledger = SQLiteLedger(Path("orders.sqlite"))
+print(ledger.storage_incident())  # None means no pending guard incident
+# Separate approved maintenance step, using the recorded incident ID
+# ledger.resume_after_storage_check(approved_incident_id)
+```
+
+5. Inspect the result before readmitting workers. Preserve uncertain attempts, allow leases
+   to expire and reconcile with provider evidence. Never replay solely because storage
+   recovered. Verify restored backups separately and keep stale restores suspended.
+
+The checksum detects damage and ledger mismatches. It cannot detect a deliberately replaced
+file or an old matching backup. The mechanism assumes working local locks and durable flushes.
+If arming fails, the SDK refuses the operation before SQLite work. A failed medium may also
+prevent recording the incident. Stop the host on any such error. The guard cannot revoke
+dispatch already authorized, detect all media failures or establish sufficient future capacity.

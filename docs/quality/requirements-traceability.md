@@ -121,7 +121,9 @@ Each reference identifies a test file and method. A mapping identifies evidence 
 ### Scope limits
 
 - SEC-QA-009 injects a simulated certificate failure. A separate transport test checks TLS configuration.
-- REL-QA-009 proves rollback on simulated disk exhaustion. Persistent suspension after disk exhaustion remains open.
+- REL-QA-009 covers rollback, persistent write blocking and explicit recovery after
+  SQLite page exhaustion. Review the commit-boundary, concurrent writer, lookup and
+  post-send tests as well. Physical disk exhaustion and host recovery need separate assessment.
 - REL-QA-015 and 016 use SQLite backup and explicit host suspension before workers start. Automatic restore detection is outside this test.
 - INV-017 currently has one storage implementation. Reuse the contract suite for future backends.
 - Review the decision register with this matrix before release. No automatic acceptance follows from line coverage.

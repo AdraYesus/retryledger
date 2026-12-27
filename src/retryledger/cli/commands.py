@@ -14,6 +14,7 @@ from retryledger.demo import run_demo
 from retryledger.domain.claims import require_id
 from retryledger.domain.errors import RetryLedgerError
 from retryledger.infrastructure.storage._database import _verify
+from retryledger.infrastructure.storage._guard import Guard
 from retryledger.infrastructure.storage.sqlite import _read
 
 
@@ -27,7 +28,8 @@ def inspect_operation(path: Path, operation_id: UUID, *, history: bool) -> dict[
         db.execute("PRAGMA trusted_schema=OFF")
         db.execute("PRAGMA query_only=ON")
         db.execute("BEGIN")
-        _, suspended = _verify(db)
+        identity, suspended = _verify(db)
+        suspended = suspended or Guard(path, identity, 0).blocked()
         op = _read(db, operation_id.hex)
         if op is None:
             raise LookupError("Operation unavailable")

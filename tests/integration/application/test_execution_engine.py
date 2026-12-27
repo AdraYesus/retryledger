@@ -272,6 +272,49 @@ class EngineTests(TestCase):
         self.assertEqual(error.exception.operation_id, self.crm.calls[0].binding.operation_id)
         self.assertEqual(len(self.crm.records), 1)
 
+    def test_disk_full_before_dispatch_and_after_external_success(self):
+        self.check_full("dispatch")
+        self.check_full("outcome")
+
+    def check_full(self, phase):
+        connect = sqlite3.connect
+        path = self.path.with_suffix("." + phase)
+        ledger = SQLiteLedger(path, create=True, clock=self.clock)
+        worker = self.worker(ledger)
+        commits = []
+
+        class Limited(sqlite3.Connection):
+            def execute(self, sql, *args, **kwargs):
+                if sql == "COMMIT" and not self.execute("PRAGMA query_only").fetchone()[0]:
+                    commits.append(sql)
+                    if len(commits) == limit:
+                        error = sqlite3.OperationalError()
+                        error.sqlite_errorcode = sqlite3.SQLITE_FULL
+                        raise error
+                return super().execute(sql, *args, **kwargs)
+
+        limit = 3 if phase == "dispatch" else 4
+        failure = StorageUnavailable if phase == "dispatch" else OutcomeUncommitted
+
+        def limited(*args, **kwargs):
+            return connect(*args, **kwargs, factory=Limited)
+
+        with patch.object(sqlite3, "connect", limited), self.assertRaises(failure):
+            worker.execute(intent(), inputs())
+        peer = SQLiteLedger(path, clock=self.clock)
+        live = peer.find(KEY)
+        self.assertIs(live.state, State.EXECUTING)
+        with self.assertRaises(StorageUnavailable):
+            self.worker(peer).execute(intent(), inputs())
+        peer.resume_after_storage_check(peer.storage_incident())
+        self.crm.now += 3 * MINUTE
+        expired = peer.apply(live, Action.EXPIRE)
+        self.assertIs(expired.state, State.UNKNOWN)
+        self.assertIs(expired.effect, Effect.UNRESOLVED)
+        self.assertEqual(worker.execute(intent(), inputs()), expired.result)
+        self.assertEqual(len(self.crm.calls), int(phase == "outcome"))
+        self.assertEqual(len(self.crm.records), int(phase == "outcome"))
+
     def test_commit_acknowledgement_lost(self):
         apply = self.ledger.apply
 

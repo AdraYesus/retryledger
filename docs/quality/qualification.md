@@ -44,7 +44,9 @@ Check [SQLite's WAL-reset advisory](https://sqlite.org/wal.html#walresetbug).
 Require a fixed runtime or evidence of the vendor backport before using real data.
 The host must isolate restored databases and suspend writes before admitting workers.
 If a disk fills, stop writers, preserve files and verify the ledger before resumption.
-A rolled-back transaction alone does not demonstrate persistent suspension.
+Require the [write guard](../guides/developer-tools.md#storage-recovery) on every writer.
+Verify the blocked state with a second client and a fresh process before recovery.
+Guard synchronization adds I/O. Performance figures from earlier builds do not cover it.
 
 With the checkout's src directory on PYTHONPATH run
 `python benchmarks/execution/qualify.py --full`. Each case uses a disposable

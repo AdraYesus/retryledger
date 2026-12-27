@@ -11,6 +11,7 @@ from unittest import TestCase
 from unittest.mock import patch
 from uuid import UUID
 
+from retryledger.cli.commands import inspect_operation
 from retryledger.domain.claims import ClaimKind
 from retryledger.domain.evidence import OperationIntent
 from retryledger.domain.identity import OperationKey
@@ -190,6 +191,7 @@ class FailureTests(TestCase):
 
     def test_full_database_rolls_back_registration(self) -> None:
         ledger = self.create()
+        peer = SQLiteLedger(self.path, clock=lambda: NOW)
         connect = sqlite3.connect
 
         def bounded(*args, **kwargs):
@@ -215,7 +217,8 @@ class FailureTests(TestCase):
                 )
                 try:
                     ledger.register(proposal)
-                except StorageUnavailable:
+                except StorageUnavailable as error:
+                    self.assertEqual(error.__context__.sqlite_errorcode, sqlite3.SQLITE_FULL)
                     break
                 recorded.append(proposal)
             else:
@@ -224,6 +227,18 @@ class FailureTests(TestCase):
         self.assertIsNone(ledger.get(proposal.operation_id))
         self.assertEqual(ledger.submissions(proposal.operation_id), ())
         self.assertEqual(ledger.get(recorded[-1].operation_id), recorded[-1])
+
+        for client in (ledger, peer, SQLiteLedger(self.path, clock=lambda: NOW)):
+            with self.assertRaisesRegex(StorageUnavailable, "suspended"):
+                client.register(proposal)
+        incident = peer.storage_incident()
+        self.assertIsNotNone(incident)
+        with self.assertRaises(StorageUnavailable):
+            peer.resume_after_storage_check("wrong")
+        peer.resume_after_storage_check(incident)
+        self.assertTrue(ledger.register(proposal).created)
+        with self.assertRaises(StorageUnavailable):
+            ledger.resume_after_storage_check(incident)
 
     def test_process_exit_at_commit_boundary(self) -> None:
         """Before commit nothing survives. After commit a leased attempt must be recovered."""
@@ -239,6 +254,12 @@ class FailureTests(TestCase):
             self.assertEqual(result.returncode, expected)
             reopened = SQLiteLedger(self.path, clock=lambda: START.expires_at)
             recovered = reopened.get(OP.operation_id)
+            incident = reopened.storage_incident()
+            self.assertIsNotNone(incident)
+            with self.assertRaisesRegex(StorageUnavailable, "suspended"):
+                ledger.register(OP)
+            reopened.resume_after_storage_check(incident)
+            self.assertEqual(reopened.get(OP.operation_id), recovered)
             if phase == "before":
                 self.assertEqual(recovered, OP)
             else:
@@ -249,3 +270,190 @@ class FailureTests(TestCase):
                 self.assertIs(interrupted.state, State.UNKNOWN)
                 self.assertIs(interrupted.effect, Effect.UNRESOLVED)
                 self.assertEqual(reopened.get(OP.operation_id), interrupted)
+
+    def test_guard_missing_invalid_or_wrong_ledger_blocks_writes(self):
+        ledger = self.create()
+        ledger.register(OP)
+        path = ledger._db.guard.path
+        path.unlink()
+        self.assertTrue(ledger._db.guard.blocked())
+        with self.assertRaises(StorageUnavailable):
+            ledger.register(OP)
+        ledger.prepare_guard()
+        with self.assertRaises(StorageUnavailable):
+            ledger.prepare_guard()
+        with self.assertRaises(StorageUnavailable):
+            ledger.register(OP)
+        ledger.resume_after_storage_check(ledger.storage_incident())
+        self.assertIsNone(ledger.storage_incident())
+        other = SQLiteLedger(self.path.with_suffix(".other"), create=True)
+        for invalid in (b"", other._db.guard.path.read_bytes(), b"+" + b"a" * 64):
+            path.write_bytes(invalid)
+            with self.assertRaises(StorageIntegrityError):
+                ledger.register(OP)
+            self.assertEqual(ledger.get(OP.operation_id), OP)
+        path.unlink()
+        path.mkdir()
+        with self.assertRaises(StorageIntegrityError):
+            ledger.register(OP)
+
+    def test_guard_lock_and_sync_failure_precede_sql(self):
+        ledger = self.create()
+        peer = SQLiteLedger(self.path, timeout_ms=0, clock=lambda: NOW)
+        with ledger._db.guard.locked(), self.assertRaises(StorageUnavailable):
+            peer.register(OP)
+        with (
+            patch("os.fsync", side_effect=OSError()),
+            patch.object(sqlite3, "connect") as connect,
+            self.assertRaises(StorageUnavailable),
+        ):
+            ledger.register(OP)
+        connect.assert_not_called()
+        self.assertIsNone(peer.get(OP.operation_id))
+        with self.assertRaises(StorageUnavailable):
+            peer.register(OP)
+        peer.resume_after_storage_check(peer.storage_incident())
+        self.assertTrue(peer.register(OP).created)
+
+    def test_failed_guard_clear_after_commit_is_conservative(self):
+        ledger = self.create()
+        with (
+            patch("os.fsync", side_effect=[None, OSError(), None]),
+            self.assertRaises(StorageUnavailable),
+        ):
+            ledger.register(OP)
+        self.assertEqual(ledger.get(OP.operation_id), OP)
+        incident = ledger.storage_incident()
+        self.assertIsNotNone(incident)
+        with self.assertRaises(StorageUnavailable):
+            ledger.apply(OP, START)
+        with closing(sqlite3.connect(self.path, autocommit=True)) as db:
+            db.execute("UPDATE operations SET revision=9")
+        with self.assertRaises(StorageIntegrityError):
+            ledger.resume_after_storage_check(incident)
+        self.assertEqual(ledger.storage_incident(), incident)
+
+    def test_capacity_fault_during_dispatch_blocks_peer_and_manual_hold_wins(self):
+        ledger = self.create()
+        ledger.register(OP)
+        running = ledger.apply(OP, START)
+        peer = SQLiteLedger(self.path, clock=lambda: NOW)
+
+        def dispatch(client):
+            client.require_dispatch(
+                running,
+                running.claim,
+                key=OP.intent.identity.key,
+                operation_type="create",
+                target="orders",
+                payload={},
+                parameters={},
+            )
+
+        error = sqlite3.OperationalError()
+        error.sqlite_errorcode = sqlite3.SQLITE_IOERR_WRITE
+        with (
+            patch.object(sqlite3, "connect", side_effect=error),
+            self.assertRaises(StorageUnavailable),
+        ):
+            dispatch(ledger)
+        with self.assertRaisesRegex(StorageUnavailable, "suspended"):
+            dispatch(peer)
+        self.assertEqual(ledger.get(OP.operation_id), running)
+        incident = peer.storage_incident()
+        ledger.suspend()
+        with self.assertRaises(StorageUnavailable):
+            peer.resume_after_storage_check(incident)
+        self.assertEqual(ledger.storage_incident(), incident)
+
+    def test_recovery_lock_second_incident_and_cli(self):
+        ledger = self.create()
+        ledger.register(OP)
+        peer = SQLiteLedger(self.path, timeout_ms=0, clock=lambda: NOW)
+
+        def trip():
+            error = sqlite3.OperationalError()
+            error.sqlite_errorcode = sqlite3.SQLITE_FULL
+            with (
+                patch.object(sqlite3, "connect", side_effect=error),
+                self.assertRaises(StorageUnavailable),
+            ):
+                ledger.register(OP)
+            return peer.storage_incident()
+
+        first = trip()
+        self.assertTrue(inspect_operation(self.path, OP.operation_id, history=True)["suspended"])
+        with ledger._db.guard.locked(), self.assertRaises(StorageUnavailable):
+            peer.resume_after_storage_check(first)
+        ledger.resume_after_storage_check(first)
+        self.assertFalse(inspect_operation(self.path, OP.operation_id, history=True)["suspended"])
+        second = trip()
+        self.assertNotEqual(first, second)
+        with self.assertRaises(StorageUnavailable):
+            peer.resume_after_storage_check(first)
+        with closing(sqlite3.connect(self.path, autocommit=True)) as db:
+            db.execute("BEGIN IMMEDIATE")
+            with self.assertRaises(StorageUnavailable):
+                peer.resume_after_storage_check(second)
+            db.execute("ROLLBACK")
+        self.assertEqual(peer.storage_incident(), second)
+        peer.resume_after_storage_check(second)
+        self.assertFalse(ledger.register(OP).created)
+
+    def test_recovery_rejects_foreign_key_damage(self):
+        ledger = self.create()
+        ledger._db.guard.path.unlink()
+        ledger.prepare_guard()
+        incident = ledger.storage_incident()
+        with closing(sqlite3.connect(self.path, autocommit=True)) as db:
+            db.execute("PRAGMA foreign_keys=OFF")
+            db.execute("INSERT INTO provider_references VALUES ('absent','example')")
+        with self.assertRaises(StorageIntegrityError):
+            ledger.resume_after_storage_check(incident)
+        self.assertEqual(ledger.storage_incident(), incident)
+
+    def test_short_guard_write_and_rollback_fault(self):
+        ledger = self.create()
+        connect = sqlite3.connect
+
+        class Limited(sqlite3.Connection):
+            def execute(self, sql, *args, **kwargs):
+                if sql == "COMMIT":
+                    error = sqlite3.OperationalError()
+                    error.sqlite_errorcode = sqlite3.SQLITE_FULL
+                    raise error
+                if sql == "ROLLBACK":
+                    raise sqlite3.OperationalError()
+                return super().execute(sql, *args, **kwargs)
+
+        def limited(*args, **kwargs):
+            return connect(*args, **kwargs, factory=Limited)
+
+        with patch.object(sqlite3, "connect", limited), self.assertRaises(StorageUnavailable):
+            ledger.register(OP)
+        self.assertIsNone(ledger.get(OP.operation_id))
+        self.assertIsNotNone(ledger.storage_incident())
+        with (
+            ledger._db.guard.locked() as file,
+            patch.object(file, "write", return_value=0),
+            self.assertRaisesRegex(StorageUnavailable, "Incomplete"),
+        ):
+            ledger._db.guard._clear(file)
+
+    def test_waiting_writer_sees_incident_after_sqlite_releases_its_lock(self):
+        ledger = self.create()
+        peer = SQLiteLedger(self.path, clock=lambda: NOW)
+        with (
+            self.assertRaisesRegex(StorageUnavailable, "storage fault"),
+            ledger._db.transaction(write=True) as db,
+        ):
+            db.execute("ROLLBACK")
+            immediate = SQLiteLedger(self.path, timeout_ms=0, clock=lambda: NOW)
+            with self.assertRaisesRegex(StorageUnavailable, "guard unavailable"):
+                immediate.register(OP)
+            error = sqlite3.OperationalError()
+            error.sqlite_errorcode = sqlite3.SQLITE_FULL
+            raise error
+        with self.assertRaisesRegex(StorageUnavailable, "suspended"):
+            peer.register(OP)
+        self.assertIsNone(ledger.get(OP.operation_id))

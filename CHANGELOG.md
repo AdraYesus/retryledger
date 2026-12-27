@@ -11,6 +11,12 @@ for public releases.
 
 ## [Unreleased]
 
+### SQLite recovery
+
+- Guard local writes and dispatch checks across processes after a storage failure.
+- Require offline provisioning for existing ledgers without a companion guard.
+  All writers must upgrade together. The SQLite v1 schema is unchanged.
+
 
 
 ### Repository governance infrastructure

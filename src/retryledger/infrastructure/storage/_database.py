@@ -8,6 +8,7 @@ from pathlib import Path
 from uuid import UUID, uuid4
 
 from retryledger.domain.errors import ValidationError
+from retryledger.infrastructure.storage._guard import Guard, WriteFault
 from retryledger.ports.storage import StorageIntegrityError, StorageUnavailable
 
 _APP = 0x524C4447
@@ -122,6 +123,8 @@ def _require_wal_fix() -> None:
 class Database:
     """The host supplies a trusted local directory. Opening never creates a missing file."""
 
+    guard: Guard
+
     def __init__(self, path: Path, timeout_ms: int, *, create: bool) -> None:
         if type(timeout_ms) is not int or not 0 <= timeout_ms <= 30_000:
             raise ValidationError("Expected a timeout from 0 to 30000 milliseconds")
@@ -140,21 +143,58 @@ class Database:
             if self._path.is_symlink():
                 raise StorageIntegrityError("Ledger path must not be a symbolic link")
             if create:
-                for suffix in ("-wal", "-shm", "-journal"):
+                if self._path.exists():
+                    raise StorageUnavailable("Ledger already exists")
+                for suffix in ("-wal", "-shm", "-journal", ".rlguard"):
                     if Path(str(self._path) + suffix).exists():
                         raise StorageIntegrityError("Existing SQLite sidecar")
                 self._path.touch(mode=0o600, exist_ok=False)
             self._uri = self._path.as_uri() + "?mode=rw"
         except (OSError, ValueError):
             raise StorageUnavailable("Cannot initialize ledger path") from None
-        with self.transaction(write=create, initialize=create) as db:
+        with self._sql(write=create, initialize=create) as db:
             if db.execute("PRAGMA quick_check(1)").fetchall() != [("ok",)]:
                 raise StorageIntegrityError("SQLite integrity check failed")
             if db.execute("PRAGMA foreign_key_check").fetchone() is not None:
                 raise StorageIntegrityError("Broken foreign key")
 
+        self.guard = Guard(self._path, self._verified_identity(), timeout_ms)
+        if create:
+            self.guard.create(ready=True)
+
+    def _verified_identity(self) -> str:
+        """The opening transaction sets the identity after schema verification."""
+        if self._identity is None:
+            raise StorageIntegrityError("Missing ledger identity")
+        return self._identity
+
     @contextmanager
-    def transaction(
+    def transaction(self, *, write: bool, suspend: bool = False) -> Iterator[sqlite3.Connection]:
+        if not write:
+            with self._sql(write=False) as db:
+                yield db
+            return
+        if suspend and not self.guard.path.exists():
+            # A quarantined backup may have no companion. Never grant permission here.
+            self.guard.create(ready=False)
+        with self.guard.writer(suspend=suspend), self._sql(write=True, suspend=suspend) as db:
+            yield db
+
+    @contextmanager
+    def recover(self, incident: str) -> Iterator[sqlite3.Connection]:
+        with self.guard.recovery(incident), self._sql(write=True) as db:
+            if db.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
+                raise StorageIntegrityError("SQLite integrity check failed")
+            if db.execute("PRAGMA foreign_key_check").fetchone() is not None:
+                raise StorageIntegrityError("Broken foreign key")
+            yield db
+            # Exercise a dirty page and FULL commit before clearing the external guard.
+            # _sql verified the manual flag was zero under BEGIN IMMEDIATE.
+            db.execute("UPDATE ledger_meta SET suspended=1 WHERE singleton=1")
+            db.execute("UPDATE ledger_meta SET suspended=0 WHERE singleton=1")
+
+    @contextmanager
+    def _sql(
         self, *, write: bool, initialize: bool = False, suspend: bool = False
     ) -> Iterator[sqlite3.Connection]:
         try:
@@ -193,12 +233,19 @@ class Database:
                     raise
         except sqlite3.Error as error:
             code = getattr(error, "sqlite_errorcode", 0) & 255
+            # A rollback or close failure must not mask the original storage fault.
+            cause: BaseException | None = error
+            while isinstance(cause, sqlite3.Error):
+                if getattr(cause, "sqlite_errorcode", 0) & 255 in (
+                    sqlite3.SQLITE_FULL,
+                    sqlite3.SQLITE_IOERR,
+                ):
+                    raise WriteFault("SQLite storage fault") from None
+                cause = cause.__context__
             if code in {
                 sqlite3.SQLITE_BUSY,
                 sqlite3.SQLITE_LOCKED,
                 sqlite3.SQLITE_CANTOPEN,
-                sqlite3.SQLITE_FULL,
-                sqlite3.SQLITE_IOERR,
                 sqlite3.SQLITE_READONLY,
             }:
                 raise StorageUnavailable("SQLite operation unavailable") from None

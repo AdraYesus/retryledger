@@ -479,6 +479,25 @@ class RecoveryTests(TestCase):
             self.worker.process_due()
         self.assertFalse(self.crm.calls)
 
+    def test_capacity_failure_fences_lookup_and_preserves_claim(self):
+        op = self.unknown()
+        lookup = self.db.apply(op, start(ClaimKind.RECONCILIATION, NOW))
+        error = sqlite3.OperationalError()
+        error.sqlite_errorcode = sqlite3.SQLITE_FULL
+        with (
+            patch.object(sqlite3, "connect", side_effect=error),
+            self.assertRaises(StorageUnavailable),
+        ):
+            self.db.require_lookup(lookup)
+        with self.assertRaisesRegex(StorageUnavailable, "suspended"):
+            self.reopen().require_lookup(lookup)
+        self.assertFalse(self.crm.calls)
+        self.assertEqual(self.db.get(op.operation_id), lookup)
+        self.db.resume_after_storage_check(self.db.storage_incident())
+        self.crm.now += MINUTE
+        self.assertIs(self.worker.recover(op.operation_id).state, State.UNKNOWN)
+        self.assertFalse(self.crm.calls)
+
     def test_database_suspension_during_acquisition(self):
         op = self.unknown()
         with self.assertRaises(OperationError):
