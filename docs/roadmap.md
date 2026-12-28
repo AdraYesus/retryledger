@@ -1,8 +1,11 @@
 # Roadmap
 
-Seven implementation stages have local acceptance records. BUILD-008 has a
-signed development checkpoint and a proposed 0.1.0.dev1 pre-alpha preview.
-The performance limitation requires an explicit, preview-only disposition.
+RetryLedger [0.1.0.dev1](https://github.com/AdraYesus/retryledger/releases/tag/v0.1.0.dev1)
+was published on December 28, 2026 as a public pre-alpha preview.
+Use the [PyPI package](https://pypi.org/project/retryledger/0.1.0.dev1/)
+for offline evaluation with synthetic data and simulated providers only.
+
+## Engineering milestones
 
 - BUILD-001: Engineering foundation — local checkpoint accepted
 - BUILD-002: Core domain — local checkpoint accepted
@@ -11,6 +14,12 @@ The performance limitation requires an explicit, preview-only disposition.
 - BUILD-005: Reconciliation and recovery — local checkpoint accepted
 - BUILD-006: Provider adapters — local checkpoint accepted
 - BUILD-007: Developer tooling — local checkpoint accepted
-- BUILD-008: Release qualification — pre-alpha; see release evidence for disposition
+- BUILD-008: Release qualification — public pre-alpha preview published
 
-Publishing, signing a release tag and verifying the public package are separate steps.
+## Open performance requirement
+
+All five Windows mock workloads missed the proposed 50 ms p95 target.
+The maintainer accepted this limitation for 0.1.0.dev1 only. RG-011 remains
+open. Future releases require their own qualification evidence.
+See the [qualification record](quality/qualification.md) for the test scope
+and known limitations.
