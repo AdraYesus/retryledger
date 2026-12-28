@@ -230,9 +230,8 @@ that the software has implemented those requirements.
 
 ## Contributing
 
-RetryLedger is intended to be developed openly, with
-particular attention to reliability, correctness,
-reproducibility and transparent engineering decisions.
+RetryLedger is developed in public. We welcome reproducible bug reports,
+offline test cases and documentation improvements.
 
 See the [contribution guide](CONTRIBUTING.md) and [security policy](SECURITY.md).
 
@@ -279,4 +278,4 @@ Hosted documentation deployment remains pending.
 Repository governance documents describe project requirements and contribution
 procedures. The maintainer configured main-branch protection and private
 vulnerability reporting during development review. Verify continued availability
-before publication. No test vulnerability report was submitted.
+before each future release. No test vulnerability report was submitted.

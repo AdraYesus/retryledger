@@ -11,7 +11,8 @@ and transparent engineering decisions.
 
 ## Development status
 
-RetryLedger is currently in pre-alpha development.
+RetryLedger 0.1.0.dev1 is a public pre-alpha preview for offline
+evaluation with synthetic data and simulated providers only.
 
 Architecture documents describe intended behavior and
 acceptance requirements. They do not establish that the
@@ -75,22 +76,18 @@ acceptance requirements, and compatibility implications.
 
 The target Python versions are 3.12, 3.13, and 3.14.
 
-The initial development environment uses Python 3.14.11
-on Windows. Other supported environments remain subject
-to compatibility validation.
+To evaluate the published package in a separate virtual environment,
+follow the [README quickstart](README.md#try-a-lost-response-without-cloning-the-repository).
+Check the SQLite version linked to Python before running the demo or tests.
+Use SQLite 3.51.3 or newer, or the 3.44.6 or 3.50.7 backport.
 
-The development toolchain uses Git, uv, Ruff, Mypy,
-Pytest, Hypothesis, and RESPX.
-
-For an authorized repository checkout:
+To contribute from a checkout, prepare the locked environment with uv.
+The following command installs dependencies and leaves the project
+uninstalled so the tests can explicitly use the source tree.
 
 ```sh
 uv sync --locked --all-groups --all-extras --no-install-project
 ```
-
-RetryLedger package installation will be documented
-when the implementation and distribution configuration
-are ready.
 
 Do not regenerate the dependency lockfile unless the
 change explicitly requires dependency modifications.
@@ -183,19 +180,12 @@ behavior outside its actual validation scope.
 Run applicable checks using the locked environment.
 
 ```sh
-uv run --locked --no-sync ruff check src tests
-uv run --locked --no-sync ruff format --check src tests
-uv run --locked --no-sync mypy src/retryledger
+uv run --locked --no-sync ruff check src tests examples benchmarks
+uv run --locked --no-sync ruff format --check src tests examples benchmarks
+uv run --locked --no-sync mypy --strict src/retryledger
+uv run --locked --no-sync pytest tests -o pythonpath=src --cov=retryledger --cov-branch --cov-report=term-missing --cov-fail-under=95
+uv run --locked --no-sync mkdocs build --strict
 ```
-
-Once functional tests exist, execute the relevant suite:
-
-```sh
-uv run --locked --no-sync pytest
-```
-
-The initial empty test structure is not evidence of a
-passing functional test suite.
 
 Coverage and release acceptance thresholds are defined
 in the project architecture and quality documentation.
