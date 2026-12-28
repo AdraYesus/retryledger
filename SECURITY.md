@@ -15,7 +15,7 @@ RetryLedger is currently in pre-alpha development.
 
 | Version | Status | Security support |
 | --- | --- | --- |
-| 0.1.0.dev0 | Development foundation | Best-effort review |
+| 0.1.0.dev1 | Pre-alpha evaluation | Best-effort review |
 | Stable releases | Not available | Not established |
 
 No production-supported version has been released.
@@ -37,12 +37,10 @@ repository:
 
 https://github.com/AdraYesus/retryledger/security
 
-Once private vulnerability reporting is enabled,
-use the repository Security tab and select the
-private vulnerability reporting option.
-
-Activation and availability of this channel must
-be verified before public repository publication.
+Use the repository Security tab and select the private vulnerability reporting
+option. The maintainer enabled it during development review. Continued
+availability must be verified before package publication. No test report has
+been submitted.
 
 Do not disclose sensitive vulnerability details
 through public issues, pull requests, discussions,

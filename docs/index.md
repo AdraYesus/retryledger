@@ -14,7 +14,7 @@ evidence-driven reconciliation.
     not verified production capabilities.
     No production-supported release is available.
 
-Current development version: `0.1.0.dev0`.
+Current development version: `0.1.0.dev1`.
 
 ## The problem
 

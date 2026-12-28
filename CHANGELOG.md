@@ -9,7 +9,21 @@ The project intends to use
 [Semantic Versioning](https://semver.org/)
 for public releases.
 
-## [Unreleased]
+## [0.1.0.dev1] — pre-alpha
+
+### Evaluation scope
+
+- Synchronous SDK, local SQLite, generic correlated HTTPS POST receipts and
+  scoped HubSpot contact creation/reconciliation, with optional CLI.
+- Offline mock examples only; live provider operation and production-scale
+  safety have not been qualified. Reference-only persistence and host-authorized
+  cancellation are supported; broader manual resolution and opt-in payload
+  storage are deferred for this preview.
+- SQLite WAL and FULL durability are retained. Concurrent p95 latency missed
+  the proposed 50 ms target in the post-fix diagnostic; no experimental batching
+  or writer optimization was adopted. See the qualification document for limits.
+- Material AI assistance contributed to implementation, test design,
+  documentation and qualification tooling; maintainer review is required.
 
 ### SQLite recovery
 
@@ -29,8 +43,9 @@ for public releases.
 - Established MkDocs documentation and strict build validation.
 - Added NOTICE to the intended distribution license metadata.
 
-Remote enforcement, vulnerability reporting activation,
-final acceptance review, and release validation remain pending.
+The maintainer configured branch protection and private reporting during
+development review. Final candidate qualification and publication authorization
+remain separate.
 
 ### Added
 
@@ -69,6 +84,7 @@ final acceptance review, and release validation remain pending.
 - Release qualification, dependency and secret audits, compatibility and distribution evidence.
 - Runtime SQLite review, concurrency latency and explicit maintainer approval.
 
-No public software release has been published.
+No production-supported release is claimed. See the release tags and package
+index for actual publication status.
 
-The current development version is `0.1.0.dev0`.
+The development version is `0.1.0.dev1`.

@@ -125,5 +125,7 @@ Each reference identifies a test file and method. A mapping identifies evidence 
   SQLite page exhaustion. Review the commit-boundary, concurrent writer, lookup and
   post-send tests as well. Physical disk exhaustion and host recovery need separate assessment.
 - REL-QA-015 and 016 use SQLite backup and explicit host suspension before workers start. Automatic restore detection is outside this test.
+- INV-003 is also supported by the direct intent checks test_frozen and
+  test_reference_only in tests/unit/domain/test_evidence.py.
 - INV-017 currently has one storage implementation. Reuse the contract suite for future backends.
 - Review the decision register with this matrix before release. No automatic acceptance follows from line coverage.

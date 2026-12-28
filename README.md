@@ -9,8 +9,9 @@ and evidence-driven reconciliation.
 ![Status: Pre-alpha](https://img.shields.io/badge/status-pre--alpha-lightgrey.svg)
 ![Python target: 3.12-3.14](https://img.shields.io/badge/python%20target-3.12--3.14-blue.svg)
 
-> **Pre-alpha** · Release qualification is in progress. Use disposable data.
-> This checkout includes a synchronous Python SDK, SQLite ledger and offline demos.
+> **Pre-alpha evaluation only.** This development version is 0.1.0.dev1. Use disposable synthetic data and offline/mock providers. Do not
+> use this preview for production writes or customer records. Release approval
+> and final source qualification are tracked separately.
 
 The ledger requires SQLite 3.51.3 or newer, or the documented 3.44.6 or 3.50.7
 backport of the [WAL-reset fix](https://sqlite.org/wal.html#walresetbug).
@@ -164,8 +165,10 @@ when available evidence cannot establish its outcome.
 | Code quality | Ruff and Mypy |
 | Testing | Pytest, Hypothesis and RESPX |
 
-The initial development environment uses Python 3.14.11
-on Windows. Cross-platform compatibility remains unverified.
+The initial development environment uses Python 3.14.11 on Windows.
+The signed development checkpoint f1af2e5 passed nine hosted jobs across
+Ubuntu, Windows and macOS with Python 3.12–3.14. The versioned release
+candidate requires qualification against its own exact source and lock.
 
 ## Development checks
 
@@ -176,8 +179,11 @@ uv run --locked --no-sync mypy --strict src/retryledger
 uv run --locked --no-sync pytest tests -o pythonpath=src --cov=retryledger --cov-branch --cov-fail-under=95
 ```
 
-The development version is `0.1.0.dev0`. Distribution and release checks are
-tracked separately from feature completion.
+The development version is `0.1.0.dev1`. This is not a stable,
+production-supported or published release claim. Concurrent SQLite latency
+missed the proposed 50 ms p95 objective in diagnostic measurements. See the
+[qualification limits](docs/quality/qualification.md) for evidence and scope.
+No latency or service-level guarantee is made.
 
 ## Engineering documentation
 
@@ -244,7 +250,7 @@ uv run --locked --no-sync mkdocs build --strict
 The generated website is stored in `site/`.
 Hosted documentation deployment remains pending.
 
-Repository governance documents describe project
-requirements and contribution procedures. Remote
-enforcement and security reporting availability
-remain subject to verification.
+Repository governance documents describe project requirements and contribution
+procedures. The maintainer configured main-branch protection and private
+vulnerability reporting during development review. Verify continued availability
+before publication. No test vulnerability report was submitted.

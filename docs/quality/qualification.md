@@ -1,7 +1,13 @@
 # Release qualification
 
-The development version is 0.1.0.dev0. The previous local checkpoint is BUILD-007
-at `eadf3291523ff9ebf552a97fc5b9fff65f09a60a`. Release approval is open.
+Development version 0.1.0.dev1 is based on signed BUILD-008
+checkpoint `f1af2e5fa502a07afe805b656085508b3cdba088`. Final disposition
+is recorded separately in release evidence.
+
+The checkpoint passed 261 local tests (98.86% combined coverage), nine hosted
+compatibility jobs, four clean installs and the distribution checks. Those
+results belong to the earlier development tree; qualify the exact versioned
+candidate before publication.
 
 ## Evidence policy
 
@@ -58,6 +64,45 @@ The memory field measures process high-water RSS where available. Growth covers
 the main database after connections close. The restart metric times reopening,
 looking up one completed key and polling an empty recovery queue.
 This benchmark cannot estimate live API latency.
+
+### Known performance limitation (K-02)
+
+A post-fix Linux diagnostic at f1af2e5 used Python 3.12.16, SQLite 3.55.0,
+HTTPX 0.28.1 (not the locked 0.29.0), WAL and FULL, and mock providers.
+
+| Operations / workers | p95 (ms) | Proposed 50 ms objective |
+| --- | ---: | --- |
+| 100 / 1 | 6.125 | Met |
+| 1,000 / 1 | 7.340 | Met |
+| 1,000 / 5 | 119.986 | Missed |
+| 10,000 / 10 | 242.358 | Missed |
+| 10,000 / 20 | 438.662 | Missed |
+
+The results are diagnostic only, not final locked release evidence. The
+proposed 50 ms objective is unchanged. The pre-alpha preview is for offline
+evaluation, not production or concurrent service-level commitments. A measured
+miss requires explicit maintainer acceptance as a P2 limitation for this
+preview; it is not a PASS or a waiver of a high/critical defect. Run all five
+workloads once on the final locked preview and attach results to release notes.
+No experimental writer was adopted.
+
+### Recovery boundary (K-01)
+
+The reproduced SQLite page-limit fault was corrected: rollback and suspension
+persist across clients and restarts, and explicit recovery requires the
+matching incident. Physical disk exhaustion and power loss were not tested.
+Stop all writers, preserve the ledger and guard, verify capacity, identity
+and integrity, and follow the operator guide before resumption. Quarantine
+stale restores and reconcile unresolved operations before replay.
+
+### Preview scope
+
+Offline/mock evaluation of the synchronous SDK, local SQLite, generic HTTPS
+receipts, HubSpot contacts and optional CLI. No live portal validation,
+production support, external exactly-once guarantee, automated restore
+detection, broader manual resolution or opt-in payload persistence is claimed.
+Material AI assistance contributed to the implementation, tests, documentation
+and qualification tooling. Maintainer acceptance must be recorded separately.
 
 ## Distribution checks
 
