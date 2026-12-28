@@ -37,4 +37,6 @@ nav:
       - Requirements Traceability: quality/requirements-traceability.md
   - Development:
       - Engineering Build Protocol: development/build-protocol.md
+  - SDK guide: guides/developer-tools.md
+  - Release checks: quality/qualification.md
   - Roadmap: roadmap.md

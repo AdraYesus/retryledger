@@ -1,0 +1,27 @@
+# Review SEC-QA-018 with the baseline scan before using these exceptions.
+# The generic rule captures the Python keyword and equals sign before a quote.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-api-key"
+
+[[rules.allowlists]]
+description = "Reviewed dataclasses.replace calls on KEY"
+condition = "AND"
+regexTarget = "match"
+regexes = ['''^KEY, idempotency_key\x3d"$''']
+paths = [
+    '''^(?:\.[\\/])?tests[\\/]unit[\\/]domain[\\/]test_evidence\.py$''',
+    '''^(?:\.[\\/])?tests[\\/]unit[\\/]domain[\\/]test_retry_operation\.py$''',
+    '''^(?:\.[\\/])?tests[\\/]contract[\\/]storage[\\/]test_ledger\.py$''',
+    '''^(?:\.[\\/])?tests[\\/]integration[\\/]application[\\/]test_execution_engine\.py$''',
+    '''^(?:\.[\\/])?tests[\\/]integration[\\/]application[\\/]test_recovery_engine\.py$''',
+]
+
+[[rules.allowlists]]
+description = "Reviewed dataclasses.replace call on HTTP_KEY"
+condition = "AND"
+regexTarget = "match"
+regexes = ['''^HTTP_KEY, idempotency_key\x3d"$''']
+paths = ['''^(?:\.[\\/])?tests[\\/]integration[\\/]providers[\\/]test_provider_adapters\.py$''']

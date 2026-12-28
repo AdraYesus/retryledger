@@ -37,6 +37,7 @@ htmlcov/
 /artifacts/
 /tmp/
 *.log
+*.rlguard
 *.db
 *.db-wal
 *.db-shm

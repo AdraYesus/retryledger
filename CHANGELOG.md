@@ -9,7 +9,27 @@ The project intends to use
 [Semantic Versioning](https://semver.org/)
 for public releases.
 
-## [Unreleased]
+## [0.1.0.dev1] — pre-alpha
+
+### Evaluation scope
+
+- Synchronous SDK, local SQLite, generic correlated HTTPS POST receipts and
+  scoped HubSpot contact creation/reconciliation, with optional CLI.
+- Offline mock examples only; live provider operation and production-scale
+  safety have not been qualified. Reference-only persistence and host-authorized
+  cancellation are supported; broader manual resolution and opt-in payload
+  storage are deferred for this preview.
+- SQLite WAL and FULL durability are retained. Concurrent p95 latency missed
+  the proposed 50 ms target in the post-fix diagnostic; no experimental batching
+  or writer optimization was adopted. See the qualification document for limits.
+- Material AI assistance contributed to implementation, test design,
+  documentation and qualification tooling; maintainer review is required.
+
+### SQLite recovery
+
+- Guard local writes and dispatch checks across processes after a storage failure.
+- Require offline provisioning for existing ledgers without a companion guard.
+  All writers must upgrade together. The SQLite v1 schema is unchanged.
 
 
 
@@ -23,8 +43,9 @@ for public releases.
 - Established MkDocs documentation and strict build validation.
 - Added NOTICE to the intended distribution license metadata.
 
-Remote enforcement, vulnerability reporting activation,
-software acceptance tests, and release validation remain pending.
+The maintainer configured branch protection and private reporting during
+development review. Final candidate qualification and publication authorization
+remain separate.
 
 ### Added
 
@@ -51,16 +72,19 @@ software acceptance tests, and release validation remain pending.
 - Preliminary Ruff and Mypy checks completed against
   the initial empty package structure.
 
+### Implemented on local feature branches
+
+- Scoped identities, immutable operation history and bounded retries.
+- Durable SQLite ledger, fenced claims and recovery after lost responses.
+- Generic HTTP receipts and HubSpot contact lookups with mock providers.
+- Synchronous client, guarded cancellation, inspection commands and offline examples.
+
 ### Pending
 
-- Repository governance completion.
-- Dependency vulnerability and secret scanning.
-- Domain and application implementation.
-- Durable persistence and provider adapters.
-- Functional, concurrency and failure-injection testing.
-- Cross-platform and supported Python version validation.
-- Distribution build and installation validation.
+- Release qualification, dependency and secret audits, compatibility and distribution evidence.
+- Runtime SQLite review, concurrency latency and explicit maintainer approval.
 
-No public software release has been published.
+No production-supported release is claimed. See the release tags and package
+index for actual publication status.
 
-The current development version is `0.1.0.dev0`.
+The development version is `0.1.0.dev1`.
