@@ -11,7 +11,8 @@ unintended external side effects.
 
 ## Supported versions
 
-RetryLedger is currently in pre-alpha development.
+RetryLedger 0.1.0.dev1 is a public pre-alpha preview for offline
+evaluation with synthetic data and simulated providers only.
 
 | Version | Status | Security support |
 | --- | --- | --- |
@@ -23,9 +24,6 @@ No production-supported version has been released.
 The project does not currently provide a contractual
 security maintenance period, enterprise support
 agreement, or guaranteed remediation timeline.
-
-Supported release versions will be documented when
-public software releases become available.
 
 ## Reporting a vulnerability
 
@@ -39,7 +37,7 @@ https://github.com/AdraYesus/retryledger/security
 
 Use the repository Security tab and select the private vulnerability reporting
 option. The maintainer enabled it during development review. Continued
-availability must be verified before package publication. No test report has
+availability must be verified before each future package publication. No test report has
 been submitted.
 
 Do not disclose sensitive vulnerability details
