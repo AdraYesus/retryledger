@@ -2,41 +2,68 @@
 
 **Verify before you retry.**
 
-A durable Python SDK for safe API retries, operation tracking,
-and evidence-driven reconciliation.
+What if your CRM creates a contact but the response times out?
+RetryLedger is a Python SDK that records each operation in SQLite and
+uses provider evidence to help you decide whether to retry.
 
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 ![Status: Pre-alpha](https://img.shields.io/badge/status-pre--alpha-lightgrey.svg)
 ![Python target: 3.12-3.14](https://img.shields.io/badge/python%20target-3.12--3.14-blue.svg)
 
-> **Pre-alpha evaluation only.** This development version is 0.1.0.dev1. Use disposable synthetic data and offline/mock providers. Do not
-> use this preview for production writes or customer records. Release approval
-> and final source qualification are tracked separately.
+> **Pre-alpha · offline evaluation only.** Use synthetic data and mock
+> providers. Keep production writes and customer records out of this preview.
 
-The ledger requires SQLite 3.51.3 or newer, or the documented 3.44.6 or 3.50.7
-backport of the [WAL-reset fix](https://sqlite.org/wal.html#walresetbug).
-Check the application interpreter with
-`python -c "import sqlite3; print(sqlite3.sqlite_version)"`.
-An unrecognized older build raises `StorageUnavailable` before the ledger opens.
+## Try a lost response without cloning the repository
 
-Keep the ledger and its `.rlguard` file together. Stop all older writers before upgrading.
-Existing ledgers without a guard start with writes blocked.
-See [storage recovery](docs/guides/developer-tools.md#storage-recovery) before use.
-Verify the linked runtime again when changing interpreters or deployments.
+Use a fresh virtual environment with Python 3.12–3.14. Check the SQLite
+version linked to that interpreter before installing the
+[PyPI preview](https://pypi.org/project/retryledger/0.1.0.dev1/).
 
-## Try a lost response
+```sh
+python -c "import sqlite3; print(sqlite3.sqlite_version)"
+```
 
-From the repository root with uv and Python 3.12–3.14 installed, run
+Use SQLite **3.51.3 or newer**, or the **3.44.6** or **3.50.7** backport of
+the [WAL-reset fix](https://sqlite.org/wal.html#walresetbug). If you see
+`StorageUnavailable` mentioning the WAL-reset fix, recreate the environment
+with a Python build linked to a supported SQLite version.
+
+```sh
+python -m pip install "retryledger==0.1.0.dev1"
+python -m retryledger demo
+```
+
+The demo uses a temporary ledger and a simulated CRM. It needs no API
+credentials or network access after installation. The base package includes
+the demo.
+
+| JSON field | Expected value | What happened |
+| --- | --- | --- |
+| `initial` | `UNKNOWN` | The contact was created, but the response was lost. |
+| `recovered` | `CONFIRMED` | After reopening the ledger, a lookup found the contact. |
+| `lookups` | `1` | RetryLedger checked the provider once. |
+| `writes` | `1` | Submitting the same key again caused no second write. |
+
+If the provider cannot establish the outcome, the operation may require
+manual review. The demo illustrates one recovery path.
+
+## Run the examples from source
+
+From the repository root with uv and a compatible interpreter, run the
+same demo and a second example that checks a generic HTTP receipt.
 
 ```sh
 uv run --locked python -m retryledger demo
 uv run --locked python examples/offline_submission.py
 ```
 
-The first command simulates one contact creation. The acknowledgement is lost.
-RetryLedger records UNKNOWN, reopens the ledger and confirms the effect by lookup.
-Submitting the same key again leaves the write count at one. The second command
-shows a generic HTTP receipt. Both examples run on temporary files without credentials.
+The second example submits the same order twice. Look for `SUCCEEDED`,
+`same_operation: true` and one write.
+
+For persistent ledgers, keep the database and its `.rlguard` file together.
+Stop all older writers before upgrading. Existing ledgers without a guard
+start with writes blocked. See [storage recovery](docs/guides/developer-tools.md#storage-recovery)
+before use. Verify the linked runtime again when changing interpreters or deployments.
 
 See the [developer guide](docs/guides/developer-tools.md) for scoped clients,
 history, configuration and explicit retry dispatch. Review the
@@ -165,10 +192,8 @@ when available evidence cannot establish its outcome.
 | Code quality | Ruff and Mypy |
 | Testing | Pytest, Hypothesis and RESPX |
 
-The initial development environment uses Python 3.14.11 on Windows.
-The signed development checkpoint f1af2e5 passed nine hosted jobs across
-Ubuntu, Windows and macOS with Python 3.12–3.14. The versioned release
-candidate requires qualification against its own exact source and lock.
+The [pre-alpha CI run](https://github.com/AdraYesus/retryledger/actions/runs/52226041081)
+passed all nine combinations of Ubuntu, Windows and macOS with Python 3.12–3.14.
 
 ## Development checks
 
@@ -179,10 +204,11 @@ uv run --locked --no-sync mypy --strict src/retryledger
 uv run --locked --no-sync pytest tests -o pythonpath=src --cov=retryledger --cov-branch --cov-fail-under=95
 ```
 
-The development version is `0.1.0.dev1`. This is not a stable,
-production-supported or published release claim. Concurrent SQLite latency
-missed the proposed 50 ms p95 objective in diagnostic measurements. See the
-[qualification limits](docs/quality/qualification.md) for evidence and scope.
+The [0.1.0.dev1 release notes](https://github.com/AdraYesus/retryledger/releases/tag/v0.1.0.dev1)
+include signed-tag details, package checksums and benchmark results.
+All five Windows mock workloads missed the proposed 50 ms p95 target.
+The maintainer accepted this limitation for the preview only. See the
+[qualification limits](docs/quality/qualification.md) for scope and methodology.
 No latency or service-level guarantee is made.
 
 ## Engineering documentation
