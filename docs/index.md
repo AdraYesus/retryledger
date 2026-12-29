@@ -2,35 +2,40 @@
 
 **Verify before you retry.**
 
-RetryLedger is being developed as an open-source Python SDK
-for durable operation tracking, safe API retries, and
-evidence-driven reconciliation.
+Your CRM creates a contact, but the response times out. Should you send
+the request again? RetryLedger is a Python SDK that records the operation
+in SQLite so you can check what happened before deciding whether to retry.
 
 ## Development status
 
-!!! warning "Pre-alpha development"
-    RetryLedger is currently under development.
-    Architecture documents describe intended behavior,
-    not verified production capabilities.
-    No production-supported release is available.
+!!! warning "0.1.0.dev1 · Public pre-alpha"
+    Use synthetic data and simulated providers only. Keep real credentials,
+    customer records and production writes out of this preview.
+    No release is supported for production use.
 
-Current development version: `0.1.0.dev1`.
+[Performance qualification remains open](roadmap.md#open-performance-requirement).
+
+## Try the offline demo
+
+Start in an empty directory with Python 3.12–3.14. Choose your platform
+for the SQLite check, installation and demo. You need network access to
+install the package from PyPI. The demo needs no checkout or API key.
+
+- [Windows PowerShell](guides/developer-tools.md#windows-powershell)
+- [Linux and macOS](guides/developer-tools.md#linux-and-macos-bash-or-zsh)
 
 ## The problem
 
-External API operations can produce ambiguous outcomes.
+A timeout tells you the client missed the response. The service may
+already have saved the contact. In the demo, the first client records
+`UNKNOWN`. A second client opens the same ledger and finds a contact
+that matches the original operation. The outcome becomes `CONFIRMED`.
 
-A timeout, interrupted connection, unexpected response,
-or application crash does not necessarily establish
-whether an external operation succeeded or failed.
-
-Blindly repeating an uncertain operation can introduce
-duplicate external effects and inconsistent business data.
-
-RetryLedger is intended to address this problem through
-durable operation identity, controlled lifecycle
-transitions, provider-aware reconciliation, and
-evidence-based retry authorization.
+Look for **one lookup and one write**. Repeating the original request
+after confirmation returns the recorded result. If a lookup finds nothing,
+the outcome can still be uncertain. Keep the original key and operation ID.
+[Check what to do next](guides/developer-tools.md#decide-what-happens-next)
+before considering another write.
 
 ## Engineering principles
 

@@ -25,6 +25,7 @@ markdown_extensions:
 
 nav:
   - Home: index.md
+  - SDK guide: guides/developer-tools.md
   - Architecture:
       - System Architecture: architecture/OSS-SAF-001_System_Architecture.md
       - Technology Stack: architecture/OSS-SAF-002_Technology_Stack.md
@@ -37,6 +38,5 @@ nav:
       - Requirements Traceability: quality/requirements-traceability.md
   - Development:
       - Engineering Build Protocol: development/build-protocol.md
-  - SDK guide: guides/developer-tools.md
   - Release checks: quality/qualification.md
   - Roadmap: roadmap.md

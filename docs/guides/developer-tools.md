@@ -2,89 +2,106 @@
 
 ## Install and try the published preview
 
-This is an offline, pre-alpha evaluation. Use only synthetic data and mock
-providers: do not configure real credentials, customer records or production
-writes. Installation needs network access to PyPI; the demo does not.
+Try RetryLedger `0.1.0.dev1` in an empty directory. This pre-alpha demo
+uses synthetic data, a temporary SQLite ledger and a simulated CRM.
+Never use real credentials, customer data or production writes.
+Installation from PyPI needs network access. The demo runs offline.
+The base package includes the demo. You can skip cloning the repository,
+activating the environment and installing optional extras.
 
 ### Windows (PowerShell)
 
-Install Python 3.12–3.14 with the Windows Python launcher. In a disposable
-working directory (no source checkout required), choose an installed minor
-version; the example uses 3.12. Use the new environment's interpreter directly
-so virtual environment activation is not required.
+Start in an empty directory with the Windows Python launcher. For Python
+`3.13` or `3.14`, replace `-3.12` with `-3.13` or `-3.14`. Create the environment,
+then check the interpreter path and the Python and SQLite versions.
 
 ```powershell
 py -3.12 -m venv .venv
 & ".\.venv\Scripts\python.exe" -c "import sqlite3, sys; print(sys.executable); print(sys.version); print(sqlite3.sqlite_version)"
 ```
 
-Check the versions against the runtime requirements below before continuing.
+**Stop unless** Python is 3.12–3.14 and the last line shows SQLite
+**3.51.3 or newer**, **3.44.6** or **3.50.7**.
+If the check fails, [choose a compatible Python build](#sqlite-runtime-requirements-and-troubleshooting)
+and start again. Otherwise, install the preview from PyPI. Run the
+offline demo only after installation succeeds.
 
 ```powershell
 & ".\.venv\Scripts\python.exe" -m pip install "retryledger==0.1.0.dev1"
 & ".\.venv\Scripts\python.exe" -m retryledger demo
 ```
 
+[Check the expected output](#expected-output).
+
 ### Linux and macOS (Bash or Zsh)
 
-In a disposable working directory, use the executable for an installed Python
-3.12–3.14 build with `venv` and `pip` available. Change `python3.12` to the
-installed supported minor version if needed. These commands are the same on
-Linux and macOS.
+Start in an empty directory with `venv` and `pip` available. Substitute
+`python3.13` or `python3.14` for `python3.12` if needed. Create the environment,
+then check the interpreter path and the Python and SQLite versions.
 
 ```sh
 python3.12 -m venv .venv
 .venv/bin/python -c "import sqlite3, sys; print(sys.executable); print(sys.version); print(sqlite3.sqlite_version)"
 ```
 
-Check the versions against the runtime requirements below before continuing.
+**Stop unless** Python is 3.12–3.14 and the last line shows SQLite
+**3.51.3 or newer**, **3.44.6** or **3.50.7**.
+If the check fails, [choose a compatible Python build](#sqlite-runtime-requirements-and-troubleshooting)
+and start again. Otherwise, install the preview from PyPI. Run the
+offline demo only after installation succeeds.
 
 ```sh
 .venv/bin/python -m pip install "retryledger==0.1.0.dev1"
 .venv/bin/python -m retryledger demo
 ```
 
-### SQLite runtime requirements and troubleshooting
-
-The version check prints the interpreter path, Python version and the SQLite
-version linked to that interpreter. The standalone `sqlite3` command may use a
-*different* library, and a supported Python minor version alone does not
-establish SQLite compatibility.
-
-The preview requires SQLite **3.51.3 or newer**, or the specific **3.44.6** or
-**3.50.7** backport releases of the
-[WAL-reset fix](https://sqlite.org/wal.html#walresetbug). If the version is not
-accepted, stop: the SDK rejects that runtime with `StorageUnavailable` mentioning
-the WAL-reset fix before opening a ledger. The CLI may report only `RetryLedger
-command failed. Check the ledger and operation ID.` (exit code 1); check the
-linked SQLite version rather than treating this generic message as proof of a
-particular cause. Install a Python build linked to an accepted SQLite release
-and create a fresh virtual environment using that interpreter. Repeat the
-version check and installation.
-Upgrading the standalone SQLite shell or installing a Python package with a
-similar name is not sufficient evidence that the Python-linked library changed.
-Do not bypass the runtime check or modify the storage guard. See the
-[qualification limits](../quality/qualification.md#storage-and-performance).
-
-If Python or `venv` is not found, check the installed executable and install the
-appropriate Python/venv support for your operating system. If installation or
-`No module named retryledger` errors appear, use the same environment's Python
-for `-m pip install` and `-m retryledger`, and verify that the installation
-completed. Do not substitute the system Python after creating the environment.
-
 ### Expected output
 
-On success the CLI exits with code 0 and prints JSON. Look for these fields
-(the output also includes an `events` array):
+On success the demo exits with code 0 and prints JSON. Alongside the
+`events` array, look for these fields.
 
 ```json
 {"initial": "UNKNOWN", "recovered": "CONFIRMED", "lookups": 1, "writes": 1}
 ```
 
-The demo uses a temporary ledger, simulated credentials and an HTTPX mock
-transport. One contact creation succeeded, but its response was lost. A lookup
-confirmed the outcome and submitting the same key again caused no second write.
-The demo does not contact a service or retain a database after it exits.
+1. The simulated CRM saves a contact, but the response gets lost. The client
+   records `UNKNOWN` because it cannot see what happened.
+2. A second client opens the same ledger. One lookup matches the operation
+   ID and request fingerprint on the contact, so the result is `CONFIRMED`.
+3. The client submits the same key and payload again. It gets the existing
+   result. The simulated CRM still has one write.
+
+The demo removes the temporary ledger on exit. Running it again starts
+a separate simulation.
+
+**An empty lookup does not prove the write failed.** A newly created
+contact may not be visible yet. Keep the original operation ID and key.
+Wait for a permitted lookup or escalate for manual review.
+[Do not create a new key to bypass uncertainty](#decide-what-happens-next).
+
+### SQLite runtime requirements and troubleshooting
+
+**Unsupported SQLite.** The SDK checks Python's linked SQLite library
+before opening a ledger. It requires SQLite **3.51.3 or newer**, or the
+specific **3.44.6** or **3.50.7** backports of the
+[WAL-reset fix](https://sqlite.org/wal.html#walresetbug). An unsupported
+runtime raises `StorageUnavailable` in the SDK. Choose a compatible Python
+build, create a fresh environment in a new directory and repeat the check.
+Upgrading the standalone SQLite shell or installing a similarly named
+package does not verify which library Python uses. Never bypass the
+[storage checks](../quality/qualification.md#storage-and-performance).
+
+**Demo exits with code 1.** The CLI may print
+`RetryLedger command failed. Check the ledger and operation ID.`
+That message has several possible causes. The demo supplies its own
+operation ID. First repeat the version check with the same interpreter.
+
+**Python or `venv` unavailable.** Verify that the selected Python version
+and its virtual environment support are installed.
+
+**Installation failed or `No module named retryledger`.** Confirm that
+installation succeeded and use the same environment's Python for
+`-m pip install` and `-m retryledger demo`.
 
 ## Run the examples from a source checkout
 
@@ -96,6 +113,12 @@ PowerShell, Bash and Zsh.
 ```sh
 uv sync --locked
 uv run --locked --no-sync python -c "import sqlite3, sys; print(sys.executable); print(sys.version); print(sqlite3.sqlite_version)"
+```
+
+Apply the [same SQLite requirements](#sqlite-runtime-requirements-and-troubleshooting)
+to this interpreter. Stop if it fails the check. Otherwise run both examples.
+
+```sh
 uv run --locked --no-sync python -m retryledger demo
 uv run --locked --no-sync python examples/offline_submission.py
 ```
@@ -103,9 +126,9 @@ uv run --locked --no-sync python examples/offline_submission.py
 Both examples use temporary databases, simulated credentials and HTTPX mock transports.
 They do not contact a service or keep a database after exit.
 
-The first command prints the demo JSON described above. The Python example shows a
+The demo prints the JSON described above. The Python example shows a
 generic HTTPS receipt. Two identical submissions share an operation ID and produce one
-simulated write; expect `state: SUCCEEDED`, `same_operation: true` and `writes: 1`.
+simulated write. Expect `state: SUCCEEDED`, `same_operation: true` and `writes: 1`.
 These examples exercise specific provider contracts. They cannot guarantee
 exactly-once execution for arbitrary services.
 

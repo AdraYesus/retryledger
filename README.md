@@ -15,46 +15,54 @@ uses provider evidence to help you decide whether to retry.
 
 ## Try a lost response without cloning the repository
 
-Use a fresh virtual environment with Python 3.12–3.14. Check the SQLite
-version linked to that interpreter before installing the
-[PyPI preview](https://pypi.org/project/retryledger/0.1.0.dev1/).
+Starting in an empty directory? Follow the four commands for
+[Windows PowerShell](docs/guides/developer-tools.md#windows-powershell)
+or [Linux and macOS](docs/guides/developer-tools.md#linux-and-macos-bash-or-zsh).
+The base package includes the demo. Installation from PyPI needs network
+access. The demo runs offline with a temporary ledger and no API key.
+
+Already in a fresh, activated virtual environment? Run these three
+commands there. First, check Python and its linked SQLite library.
 
 ```sh
-python -c "import sqlite3; print(sqlite3.sqlite_version)"
+python -c "import sqlite3, sys; print(sys.version); print(sqlite3.sqlite_version)"
 ```
 
-Use SQLite **3.51.3 or newer**, or the **3.44.6** or **3.50.7** backport of
-the [WAL-reset fix](https://sqlite.org/wal.html#walresetbug). If you see
-`StorageUnavailable` mentioning the WAL-reset fix, recreate the environment
-with a Python build linked to a supported SQLite version.
+**Stop unless** Python is 3.12–3.14 and SQLite is **3.51.3 or newer**,
+**3.44.6** or **3.50.7**. See [runtime troubleshooting](docs/guides/developer-tools.md#sqlite-runtime-requirements-and-troubleshooting)
+for help choosing a compatible interpreter.
+
+Install the [PyPI preview](https://pypi.org/project/retryledger/0.1.0.dev1/).
+Run the demo only after installation succeeds.
 
 ```sh
 python -m pip install "retryledger==0.1.0.dev1"
 python -m retryledger demo
 ```
 
-The demo uses a temporary ledger and a simulated CRM. It needs no API
-credentials or network access after installation. The base package includes
-the demo.
+The JSON includes an `events` array and these four fields.
 
 | JSON field | Expected value | What happened |
 | --- | --- | --- |
-| `initial` | `UNKNOWN` | The contact was created, but the response was lost. |
-| `recovered` | `CONFIRMED` | After reopening the ledger, a lookup found the contact. |
+| `initial` | `UNKNOWN` | The client lost the response and cannot tell whether the write succeeded. |
+| `recovered` | `CONFIRMED` | After reopening the ledger, the client matched the contact to the original request. |
 | `lookups` | `1` | RetryLedger checked the provider once. |
 | `writes` | `1` | Submitting the same key again caused no second write. |
 
-If the provider cannot establish the outcome, the operation may require
-manual review. The demo illustrates one recovery path.
+**What if the lookup returns nothing?** The contact may exist before it
+appears in a search. Keep the original key and operation ID. Wait for the
+next permitted lookup or request manual review. Never resend just because
+a search was empty.
 
 ## Run the examples from source
 
-From the repository root with uv and a compatible interpreter, run the
-same demo and a second example that checks a generic HTTP receipt.
+From a checkout, follow the [source setup](docs/guides/developer-tools.md#run-the-examples-from-a-source-checkout)
+to check the Python and SQLite versions selected by uv. Once they pass,
+run both examples from the repository root.
 
 ```sh
-uv run --locked python -m retryledger demo
-uv run --locked python examples/offline_submission.py
+uv run --locked --no-sync python -m retryledger demo
+uv run --locked --no-sync python examples/offline_submission.py
 ```
 
 The second example submits the same order twice. Look for `SUCCEEDED`,
