@@ -295,6 +295,18 @@ class ToolingTests(TestCase):
             self.assertNotIn("sensitive", err.getvalue())
         self.assertFalse(absent.exists())
 
+    def test_entry_point_import_does_not_run_cli(self):
+        stdout, stderr = StringIO(), StringIO()
+        with (
+            patch("retryledger.cli.commands.main") as command,
+            redirect_stdout(stdout),
+            redirect_stderr(stderr),
+        ):
+            runpy.run_module("retryledger.__main__", run_name="retryledger.__main__")
+        command.assert_not_called()
+        self.assertEqual(stdout.getvalue(), "")
+        self.assertEqual(stderr.getvalue(), "")
+
     def test_module_and_example_show_one_effect(self):
         example = Path(__file__).resolve().parents[3] / "examples/offline_submission.py"
         output = StringIO()

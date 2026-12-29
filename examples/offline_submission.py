@@ -6,10 +6,8 @@ from tempfile import TemporaryDirectory
 
 import httpx
 
-from retryledger.config.settings import Settings
-from retryledger.infrastructure.providers._transport import Bearer
-from retryledger.infrastructure.providers.generic import GenericHTTP
-from retryledger.sdk import Client
+from retryledger import Client, Settings
+from retryledger.providers import Bearer, GenericHTTP
 
 
 def example() -> dict[str, object]:
