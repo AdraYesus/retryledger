@@ -132,6 +132,55 @@ simulated write. Expect `state: SUCCEEDED`, `same_operation: true` and `writes: 
 These examples exercise specific provider contracts. They cannot guarantee
 exactly-once execution for arbitrary services.
 
+## Recover a lost contact response in Python
+
+**Source checkout only.** The published 0.1.0.dev1 package lacks these new imports.
+Use the locked checkout environment above. Run these nine lines as a script with
+assertions enabled. Success is silent.
+
+```python
+from retryledger import State, testing
+with testing.lost_contact_response() as demo:
+    key, contact = "signup-1", {"properties": {"email": "ada@example.invalid"}}
+    first = demo.client.execute(key, contact)
+    client = demo.reopen()
+    recovered = client.reconcile(first.operation_id)
+    assert first.state is State.UNKNOWN and recovered.state is State.CONFIRMED
+    repeated = client.execute(key, contact)
+    assert repeated == recovered and (demo.writes, demo.lookups) == (1, 1)
+```
+
+The first create reaches a simulated CRM. It saves the contact and loses the reply.
+The client records `UNKNOWN`. Reopening closes the old client and adapter, then opens
+the same SQLite file. The lookup finds the matching operation marker and fingerprint.
+An empty lookup would leave the outcome uncertain. Wait for a permitted lookup or
+request review. Never change the key to force another write.
+
+The final submission demonstrates duplicate handling after confirmation. Use
+`get` or `find` to inspect an operation without submitting it again. The two counters
+measure accepted creates and lookup requests at the mock service. Each context owns
+its clients and temporary files. Use one caller and synthetic inputs only.
+
+For explicit provider setup, run `examples/offline_submission.py` from this checkout.
+It uses `Client` and `Settings` from `retryledger`, and `Bearer` and `GenericHTTP` from
+`retryledger.providers`. Its mock returns a receipt with the request's idempotency key.
+A missing marker leaves the result uncertain. Generic HTTP has no authoritative lookup,
+so reconciliation can require manual review. Existing import paths remain supported.
+
+### Explain a snapshot
+
+In the same checkout, use `from retryledger import explain` and call `explain(first)`
+on the original result. Even after recovery, that earlier snapshot still describes an
+uncertain write. Use `explain(recovered)` to see what the lookup established.
+The function reads only the state and effect. It does no I/O and grants no permission
+to send. Use the enums for program logic. Display `next_action_at` separately when
+present. A timestamp alone cannot authorize a retry.
+
+Specific exceptions are available from `retryledger.errors`. On `OperationConflict`,
+inspect the original intent. On `OutcomeUncommitted` or `RecoveryUncommitted`, retain
+the operation ID and reload after storage recovers. The result may already be durable.
+Settings validation still raises Pydantic errors. Keep raw exceptions out of logs.
+
 ## Integrate a client
 
 The host supplies a trusted, account-bound provider and owns its lifetime. Open the
