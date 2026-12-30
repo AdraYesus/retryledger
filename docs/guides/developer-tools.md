@@ -185,6 +185,51 @@ inspect the original intent. On `OutcomeUncommitted` or `RecoveryUncommitted`, r
 the operation ID and reload after storage recovers. The result may already be durable.
 Settings validation still raises Pydantic errors. Keep raw exceptions out of logs.
 
+## Show recorded status to an agent
+
+**Source checkout only.** After the locked environment and SQLite check above,
+run the framework-neutral example from the repository root.
+
+```sh
+uv run --locked --no-sync python examples/offline_agent_workflow.py
+```
+
+No model, external API, framework, real credentials or customer data are used.
+Each single-caller simulation owns a temporary ledger and mock transport.
+
+- `lost_contact`: a lost acknowledgement leaves the result `UNKNOWN / UNRESOLVED`.
+  Reloading after restart does not contact the provider. One host-authorized lookup
+  establishes `CONFIRMED / VERIFIED_COMPLETION`. The test counters report one write
+  and one lookup, including the controlled duplicate test after confirmation.
+- `uncorrelated_receipt`: HTTP 201 without matching proof leaves the result
+  `UNKNOWN / UNRESOLVED`. The unsupported lookup route leads to
+  `MANUAL_REVIEW / UNRESOLVED`. There is one mock request total. Stop automation;
+  neither an absent receipt nor manual review authorizes another write.
+
+Each status contains only `operation_id`, `state`, `effect`, `revision` and
+`next_action_at` (an ISO 8601 UTC timestamp or null). Old snapshots stay unchanged
+after recovery. IDs and timestamps vary across runs. The separate test counters
+are simulation diagnostics, not part of a status interface or production telemetry.
+
+The host authenticates the caller, binds one authorized business action to its
+original key, intent and account/route, and owns the client and credentials.
+The example uses a fixed synthetic mapping; it is not an authentication service
+or a sandbox. Present only the scoped five-field status to the consumer, not the
+client, key, ledger, provider, raw payload, response or reference. Treat IDs and
+timestamps as sensitive. The example-local zero-argument reader uses `find` and
+`get`; missing or inaccessible state and known SDK errors return
+`{"error":"operation_unavailable"}`. Do not infer nonexecution from that response
+or create a new key to bypass uncertainty.
+
+The host alone selects the original submission and any later reconciliation.
+Reload durable state before deciding; an edited JSON snapshot, timestamp or
+model suggestion grants no authority. Only the SDK decides due time and evidence.
+`execute` is not a status query: it can send a pending write. Never expose it,
+recovery actions, free-form IDs or arbitrary destinations as agent tools here.
+This example has no autonomous retry or dispatch path. Unexpected errors stop
+the simulation; inspect privately rather than logging raw exceptions or replaying.
+Real deployments need their own durable host mapping and access controls.
+
 ## Integrate a client
 
 The host supplies a trusted, account-bound provider and owns its lifetime. Open the
