@@ -56,6 +56,11 @@ a search was empty.
 
 ## Run the examples from source
 
+The current checkout includes public SDK imports and the Python testing helper
+that are not available in the published `0.1.0.dev1` package. Use the examples
+from the matching checkout; the development version string alone does not identify
+the source revision.
+
 From a checkout, follow the [source setup](docs/guides/developer-tools.md#run-the-examples-from-a-source-checkout)
 to check the Python and SQLite versions selected by uv. Once they pass,
 run both examples from the repository root.

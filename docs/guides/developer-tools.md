@@ -91,10 +91,14 @@ Upgrading the standalone SQLite shell or installing a similarly named
 package does not verify which library Python uses. Never bypass the
 [storage checks](../quality/qualification.md#storage-and-performance).
 
-**Demo exits with code 1.** The CLI may print
+**Demo exits with code 1.** The published `0.1.0.dev1` CLI may print
 `RetryLedger command failed. Check the ledger and operation ID.`
-That message has several possible causes. The demo supplies its own
-operation ID. First repeat the version check with the same interpreter.
+The demo supplies its own operation ID; first repeat the version check
+with the same interpreter. In the newer source checkout, a rejected
+SQLite version prints the detected linked version and the supported
+versions, with instructions to create a fresh virtual environment.
+Other demo failures still use the redacted generic error. A passed
+version check is not a guarantee that a ledger or provider is usable.
 
 **Python or `venv` unavailable.** Verify that the selected Python version
 and its virtual environment support are installed.
@@ -185,7 +189,11 @@ Settings validation still raises Pydantic errors. Keep raw exceptions out of log
 
 The host supplies a trusted, account-bound provider and owns its lifetime. Open the
 provider outside the client context. See `examples/offline_submission.py` for the complete
-setup. The following excerpt assumes an existing trusted ledger and a configured adapter.
+setup. The following excerpt uses legacy imports compatible with both the published
+preview and the source checkout. It assumes an existing trusted ledger and a configured
+adapter. For the newer source checkout only, replace the three RetryLedger import
+lines with `from retryledger import Client, Settings, State`. Keep the legacy imports
+when using the published `0.1.0.dev1` package.
 
 ```python
 from pathlib import Path
