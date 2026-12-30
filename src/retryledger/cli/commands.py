@@ -13,9 +13,10 @@ from uuid import UUID
 from retryledger.demo import run_demo
 from retryledger.domain.claims import require_id
 from retryledger.domain.errors import RetryLedgerError
-from retryledger.infrastructure.storage._database import _verify
+from retryledger.infrastructure.storage._database import _require_wal_fix, _verify
 from retryledger.infrastructure.storage._guard import Guard
 from retryledger.infrastructure.storage.sqlite import _read
+from retryledger.ports.storage import StorageUnavailable
 
 
 def inspect_operation(path: Path, operation_id: UUID, *, history: bool) -> dict[str, object]:
@@ -58,7 +59,24 @@ def inspect_operation(path: Path, operation_id: UUID, *, history: bool) -> dict[
     return view
 
 
+def _check_demo_runtime() -> None:
+    """Diagnose a known incompatible runtime before opening demo resources."""
+    try:
+        _require_wal_fix()
+    except StorageUnavailable:
+        version = ".".join(map(str, sqlite3.sqlite_version_info))
+        print(
+            f"RetryLedger demo cannot use linked SQLite {version}. "
+            "Choose a Python build with SQLite 3.51.3 or newer, or exactly 3.44.6 or 3.50.7. "
+            "Create a fresh virtual environment and repeat the SQLite version check.",
+            file=sys.stderr,
+        )
+        raise SystemExit(1) from None
+
+
 def _emit(command: str, ledger: str = "", operation: str = "") -> None:
+    if command == "demo":
+        _check_demo_runtime()
     try:
         if command == "demo":
             data = run_demo()
