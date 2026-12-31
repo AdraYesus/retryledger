@@ -230,6 +230,40 @@ This example has no autonomous retry or dispatch path. Unexpected errors stop
 the simulation; inspect privately rather than logging raw exceptions or replaying.
 Real deployments need their own durable host mapping and access controls.
 
+## Recover a contact with delayed visibility
+
+**Source checkout only.** After the locked environment and SQLite check above,
+run this companion example from the repository root.
+
+```sh
+uv run --locked --no-sync python examples/offline_delayed_visibility.py
+```
+
+The real HubSpot contact adapter talks only to an HTTPX mock transport. The mock
+saves a synthetic contact, loses the response and returns a successful but empty
+first lookup. The operation stays `UNKNOWN / UNRESOLVED`. A fresh client and
+adapter reopen the same temporary ledger with the original operation ID and key;
+`after_reopen` matches `first_lookup`, including its persisted `next_action_at`.
+Calling reconciliation before that deadline returns the same status without another
+request. The host advances a shared simulated UTC clock to the stored deadline
+(no sleep). The next permitted lookup matches the operation marker and fingerprint
+and establishes `CONFIRMED / VERIFIED_COMPLETION`. The final read after reopening
+does not contact the mock. An empty lookup never authorizes another write.
+
+On success the example prints six five-field status snapshots and separate
+`test_counters`: `{"writes": 1, "lookups": 2, "requests": 3}`.
+It checks the event history for exactly one execution and two reconciliations.
+The operation ID varies; the synthetic lookup delay is ten seconds, not a claim
+about real HubSpot search timing. Each client and adapter is closed before
+reopening; temporary files are removed on exit. Unexpected results stop the
+example with a redacted error and nonzero exit code, not another submission.
+
+This is an offline, single-caller demonstration, not a live portal test or an
+agent authorization interface. Only the host may choose to reconcile; keep the
+original identity, respect due time, and escalate unresolved conflicts for review.
+No real credentials, customer data, external service calls or universal
+exactly-once guarantee are involved.
+
 ## Integrate a client
 
 The host supplies a trusted, account-bound provider and owns its lifetime. Open the
